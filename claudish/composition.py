@@ -528,8 +528,9 @@ class Composition:
         suggestion, when there is one."""
         if self.live:
             ghost = self.ghost
-            return blank(tile="cd", body=shortened(ghost, PANEL_ROWS), foot=[("Tab", "insert"), ("Esc", "dismiss")]) \
-                if ghost else None
+            # Shown from its first word: the space it starts with is inserted, not drawn as an indent.
+            return blank(tile="cd", body=shortened(ghost.lstrip(), PANEL_ROWS), foot=[("Tab", "insert"), ("Esc", "dismiss")]) \
+                if ghost.strip() else None
         if not (self.text or self.question):
             return None
         if not (self.hints or self.waits_on_you()):

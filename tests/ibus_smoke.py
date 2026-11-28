@@ -118,7 +118,7 @@ try:
     engine.composition.offer(engine.composition.revision, engine.composition.text + " One two three.")
     engine.render()
     engine.update_auxiliary_text, engine.update_preedit_text_with_mode = real_aux, real_preedit
-    assert shown[-1] == (" One two three. · Tab insert · Esc dismiss", True) and marked[-1] == "", (shown, marked)
+    assert shown[-1] == ("One two three. · Tab insert · Esc dismiss", True) and marked[-1] == "", (shown, marked)
     assert engine.do_process_key_event(IBus.KEY_Tab, 0, 0) and commits[-1] == " One two three.", commits[-1:]
     # A click elsewhere sends no key (a GTK 3 app resets nothing when keys went straight in): Tab
     # never takes a suggestion asked for another place.

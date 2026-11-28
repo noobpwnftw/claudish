@@ -678,7 +678,7 @@ index 3e09587..1e5b6ab 100644
  		// load backend information
  		std::ifstream fp(programDir_ + L"\\backends.json", std::ifstream::binary);
 diff --git a/PIMETextService/PIMETextService.cpp b/PIMETextService/PIMETextService.cpp
-index 286246a..689b63f 100644
+index 286246a..95f751e 100644
 --- a/PIMETextService/PIMETextService.cpp
 +++ b/PIMETextService/PIMETextService.cpp
 @@ -96,6 +96,20 @@ void TextService::onDeactivate() {
@@ -777,7 +777,7 @@ index 286246a..689b63f 100644
 +		x = pinnedX_;
 +	pinnedX_ = x;
 +	pinnedLine_ = caret.bottom;
-+	liveAnchor_ = isComposing() ? RECT{} : caret;  // nothing composed: where it is for (onEndEdit)
++	liveAnchor_ = panel_.tile == L"cd" && !isComposing() ? caret : RECT{};  // continue's suggestion: where it is for (onEndEdit)
 +	placePanel(*candidateWindow_, x, caret);
 +}
 +
@@ -795,8 +795,8 @@ index 286246a..689b63f 100644
 +}
 +
 +// Claudish: the caret moved with nothing composed (a click in the same text box, the app's own
-+// edit): a panel shown there (continue's suggestion) was for where it was, and goes. Ours ends where
-+// it is shown (a commit, then the panel after it, in one edit session), and stays.
++// edit): continue's suggestion was for where it was, and goes. Ours ends where it is shown (a
++// commit, then the panel after it, in one edit session), and stays.
 +void TextService::onEndEdit(Ime::EditSession* session) {
 +	RECT now;
 +	if (candidateWindow_ && !isComposing() && !IsRectEmpty(&liveAnchor_) && anchorRect(session, &now)
@@ -847,7 +847,7 @@ index 286246a..689b63f 100644
  }
  
 diff --git a/PIMETextService/PIMETextService.h b/PIMETextService/PIMETextService.h
-index 303cf17..6c2809f 100644
+index 303cf17..ec4b840 100644
 --- a/PIMETextService/PIMETextService.h
 +++ b/PIMETextService/PIMETextService.h
 @@ -23,6 +23,8 @@
@@ -894,7 +894,7 @@ index 303cf17..6c2809f 100644
 +	RECT lastAnchor_ = {};
 +	bool anchored_ = false;
 +	bool panelAnchor(Ime::EditSession* session, RECT* rect);
-+	RECT liveAnchor_ = {};  // where a panel shown with nothing composed was placed (continue's suggestion)
++	RECT liveAnchor_ = {};  // where continue's suggestion was placed (empty: none shows)
  	int candFontSize_;
  
  	HMENU popupMenu_{nullptr};

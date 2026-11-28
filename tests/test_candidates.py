@@ -118,8 +118,8 @@ class SummonKeyTests(unittest.TestCase):
         state.candidate = "We are moving the launch to Friday."
         shown = state.panel()
         self.assertEqual((shown["tile"], shown["body"], shown["foot"]),
-                         ("cd", " moving the launch to Friday.", [("Tab", "insert"), ("Esc", "dismiss")]))
-        self.assertEqual(state.take_ghost(), " moving the launch to Friday.")
+                         ("cd", "moving the launch to Friday.", [("Tab", "insert"), ("Esc", "dismiss")]))
+        self.assertEqual(state.take_ghost(), " moving the launch to Friday.")  # the space goes in with it
         self.assertIsNone(state.panel())  # taken: nothing more until you type again
 
     def test_a_preview_is_never_cut_inside_an_emoji(self):
