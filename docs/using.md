@@ -9,7 +9,7 @@ Typing in detail, the browser demos, and terminals.
 | Type | Continue: straight into the app. Compose: your words gather as the composition (underlined) |
 | Pause after a word | Continue only: ask for the rest of the sentence. In compose a rewrite is asked for with Tab and an instruction with Shift+Enter |
 | Shift (tap) | Switch mode: continue ↔ compose. A tap is Shift alone, released within half a second, after a pause: Shift with another key (a capital, Shift+Enter), held (Shift+click), or pressed right after another key (rolled typing) is not one. Leaving compose keeps your words as typed. On Linux and Windows a brief pill at the caret says the mode and where Shift goes next; on macOS the system announces the input mode. GNOME's top bar, Windows' taskbar, and the macOS menu bar show it all along |
-| Continue mode | Typing goes straight into the app (the model sees it as context). With a local model, or a profile that routes continue to one, the rest of the sentence appears in the panel under the caret at the end of a line. On Claude, Claude Code and Codex, continue is plain typing. Tab takes it, Esc dismisses it, typing ignores it. Tab, Enter, Backspace, and arrows are the app's when nothing is offered |
+| Continue mode | Typing goes straight into the app (the model sees it as context). With a local model, or a profile that routes continue to one, the rest of the sentence appears in the panel under the caret at the end of a line. Otherwise, continue is plain typing. Tab takes it, Esc dismisses it, typing ignores it. Tab, Enter, Backspace, and arrows are the app's when nothing is offered |
 | Starting a composition (compose) | Only a letter or a digit starts one: a space or punctuation typed with nothing composed goes straight into the app. While composing, Space is text |
 | Compose keys | The panel at the caret says them from the first key: Tab rewrite · Shift+Enter ask · Enter keep |
 | Tab (compose) | Tab takes the model's text. With your words: ask for a rewrite; it shows in the panel ("Rewrite") while your words stay in your text; Tab again puts it in; typing asks to change it (a follow-up, sent with Shift+Enter); Esc goes back to your words, and Tab after Esc asks for another take. With drafts: insert the highlighted one. With a question: answer with the highlighted choice (Allow and Deny too). With an answer to read: insert it (Esc dismisses it). |
@@ -25,8 +25,7 @@ Typing in detail, the browser demos, and terminals.
 | Backspace | Edit the composition; with a rewrite showing, the first Backspace closes it |
 | ← → Home End | Move within what you are typing (your words, or a reply); typing, Backspace and Delete work there. With nothing to edit, the app's |
 
-Settings → Panel → "Only what is pending" (`"hints": false`) hides the keys while you compose and
-the toasts; the model at work, drafts, rewrites, questions and errors still show.
+Settings → Panel → "Only what is pending" (`"hints": false`) hides the hints ([configuration](configuration.md#hints)).
 
 Where you want no suggestions at all, switch that app to your usual keyboard;
 the system remembers it per app or window once you turn that on: Windows,

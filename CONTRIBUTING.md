@@ -1,7 +1,6 @@
 # Contributing to Claudish
 
-Claudish is a compact codebase: about 5,400 lines of Python in `claudish/` and 2,700 in three
-platform adapters (`platforms/`). Most changes touch one layer. This guide shows how to get set up,
+Claudish is a compact codebase: most changes touch one layer. This guide shows how to get set up,
 where things live, which checks prove a change works, what to pick up, and what a useful bug report
 contains.
 
@@ -26,8 +25,8 @@ are bypassed.
 
 ## Checks
 
-`python scripts/check.py` runs the unit tests, compile, diff check, IBus and PIME smokes, and the
-settings page in Chromium, each in under 5 seconds, and reports PASS, FAIL, or
+`python scripts/check.py` runs the unit tests, compile, diff check, GNOME extension check, IBus and PIME
+smokes, and the settings page in Chromium, each in under 5 seconds (the settings page 10), and reports PASS, FAIL, or
 SKIP with a reason. It is the merge gate. Keep each test step within five seconds. One-off builds,
 setup and recordings can take longer; run lengthy work in the background. Real typing is checked
 in the Linux Docker rig and on the Windows and macOS VMs.

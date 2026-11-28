@@ -2,12 +2,6 @@
 
 How Claudish is built and tested. See also [CONTRIBUTING](../CONTRIBUTING.md) and the [roadmap](../ROADMAP.md).
 
-## Testing
-
-`python scripts/check.py` is the merge gate (unit tests, the IBus and PIME smokes, the settings
-page in Chromium; each step under 5 s). Installs and real typing are checked by hand on each OS
-([Verify](#verify)).
-
 ## Implementation
 
 The installable Python package is `claudish-ime` (`pyproject.toml`); its command is `claudish`.
@@ -69,14 +63,14 @@ llama.cpp and PIME retain their own licenses. Their source and weights are depen
 See [CONTRIBUTING.md](../CONTRIBUTING.md) for what to pick up and how to report bugs.
 
 ```sh
-python scripts/check.py   # tests, compile, IBus and PIME smokes, the settings page: about six seconds
+python scripts/check.py   # the merge gate: what it runs is in its docstring
 ```
 
-Every check takes under 5 seconds; a slower test workflow is not one we run. The individual checks:
+The individual checks:
 
 ```sh
 python -m unittest discover -s tests -v
-python -m compileall -q claudish platforms scripts
+python -m compileall -q claudish platforms scripts tests benchmarks
 # Linux: actual IBus bindings on a private bus, without desktop registration:
 dbus-run-session -- /usr/bin/python3 tests/ibus_smoke.py
 # Either OS: the pinned PIME textService.py with platforms/windows/pime/pime.patch applied

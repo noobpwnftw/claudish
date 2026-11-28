@@ -9,7 +9,7 @@ const sink = $("input");
 const PREEDIT = $("preedit"), CARET = $("caret"), PLACEHOLDER = $("placeholder");
 const MAX = 512;
 const HINTS = {
-  continue: "Type as usual. Pause after a word: the rest of the sentence waits in grey; Tab takes it. Tap Shift to compose.",
+  continue: "Type as usual. Pause after a word: the rest of the sentence waits in the panel; Tab takes it. Tap Shift to compose.",
   compose: "Type, or select some text. Tab offers a rewrite (Tab again takes it); Shift+Enter asks the model to do it; Enter keeps it as it is. Tap Shift to type straight in.",
 };
 const SHIFT_TAP_MS = 500;  // Shift alone, released within this: the mode switch
@@ -187,7 +187,10 @@ const nudge = () => state.nudged !== null && state.nudged === showing();
 function panel() {
   const shown = {thread: [], label: null, body: null, code: false, rows: [], on: -1, foot: [], tail: null, tile: "ai",
                  status: null, busy: false, failed: null, replying: false};
-  if (live()) return ghost() ? {...shown, tile: "cd", body: ghost(), foot: [["Tab", "insert"], ["Esc", "dismiss"]]} : null;
+  if (live()) {  // shown from its first word, as composition.py does; Tab inserts the space with it
+    const rest = ghost();
+    return rest.trim() ? {...shown, tile: "cd", body: shortened(rest.trimStart(), PANEL_ROWS), foot: [["Tab", "insert"], ["Esc", "dismiss"]]} : null;
+  }
   if (!state.text) return null;
   // Once the composition no longer shows your instruction (you type a reply), the panel says it.
   if (sent() && state.reply) shown.thread = [{label: "You asked", body: state.text}];
@@ -447,8 +450,8 @@ function liveKey(name) {
   return false;
 }
 
-// Drawing: the text box's text (with the selection), and at the caret the composition (underlined),
-// the caret, and the suggestion (grey); the candidate window sits under the composition.
+// Drawing: the text box's text (with the selection), and at the caret the composition (underlined)
+// and the caret; the candidate window sits under the composition.
 function segment(text, start, className) {
   const span = document.createElement("span");
   span.className = "seg" + (className ? " " + className : "");

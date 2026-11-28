@@ -22,7 +22,7 @@ Windows, and macOS. Switch to it like a keyboard language, type, and press Tab:
 | --- | --- | --- |
 | **compose** (where it starts), then Tab | `this is important` | a rewrite in cd_AI's panel, waiting; Tab again puts it in |
 | **compose**, then Shift+Enter | `three ways to decline the meeting` | the drafts to choose from (↑↓, Tab) |
-| **continue** | `Thanks for the review on ` | with a local model, the rest of the sentence in the panel; Tab takes it. On Claude, Claude Code and Codex, plain typing |
+| **continue** | `Thanks for the review on ` | with a local model, the rest of the sentence in the panel; Tab takes it. Otherwise, plain typing |
 
 Tap Shift to switch. Enter keeps your words as typed. [Keys and modes](docs/using.md).
 
@@ -76,7 +76,7 @@ source: [docs/install.md](docs/install.md).
 | Tab | take what the model offers: a rewrite (shown first; Tab again puts it in), the highlighted draft, continue's suggestion |
 | Shift+Enter | compose: send your words as an instruction, a follow-up, or a reply |
 | Enter | compose: keep your words as they are |
-| Esc | one step back: what you typed, then edit, then drop |
+| Esc | one step back: what you typed, then edit, then drop; in continue, dismiss the suggestion |
 
 All the keys: [docs/using.md](docs/using.md#typing). F8 pictures, tools and handoffs need the Claude
 API or a model server, and handoffs a `"helper"` in the profile

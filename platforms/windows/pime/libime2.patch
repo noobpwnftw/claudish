@@ -520,7 +520,7 @@ index 41e3a33..a2bff25 100644
  }
 diff --git a/src/Panel.cpp b/src/Panel.cpp
 new file mode 100644
-index 0000000..1a24a99
+index 0000000..e89d749
 --- /dev/null
 +++ b/src/Panel.cpp
 @@ -0,0 +1,513 @@
@@ -742,7 +742,7 @@ index 0000000..1a24a99
 +        y += h;
 +    }
 +    if (takes)
-+        take_ = makeLayout(spec.take, small_, 200);
++        take_ = makeLayout(L"Tab", small_, 200);  // the highlighted row's key: Tab takes a draft or a choice
 +    // The footer: the AI tile (or a warning mark), what is happening, each key with its verb, and
 +    // the free words.
 +    if (!spec.rows.empty() || !spec.body.empty())
@@ -1039,10 +1039,10 @@ index 0000000..1a24a99
 +} // namespace Ime
 diff --git a/src/Panel.h b/src/Panel.h
 new file mode 100644
-index 0000000..c0a117c
+index 0000000..c5ba776
 --- /dev/null
 +++ b/src/Panel.h
-@@ -0,0 +1,117 @@
+@@ -0,0 +1,115 @@
 +//
 +//    Claudish: the panel next to the caret, as the design lab draws it (claudish/web/design.html,
 +//    Windows 11 skin; docs/design/design.md), painted with Direct2D and DirectWrite (GDI cannot
@@ -1053,7 +1053,6 @@ index 0000000..c0a117c
 +#ifndef IME_PANEL_H
 +#define IME_PANEL_H
 +
-+#include "Window.h"
 +#include <windows.h>
 +#include <d2d1.h>
 +#include <dwrite.h>
@@ -1080,11 +1079,10 @@ index 0000000..c0a117c
 +    int on = -1;          // the highlighted row; -1: none (an approval)
 +    std::vector<std::pair<std::wstring, std::wstring>> foot;  // (key, verb)
 +    std::wstring tail;    // free words after the keys ("or type a reply")
-+    std::wstring tile = L"ai";  // "ai"; "warn" when a request failed; "cd" in continue (a toast)
++    std::wstring tile = L"ai";  // "ai"; "warn" when a request failed; "cd" in continue
 +    std::wstring status;  // what is happening
 +    bool busy = false;    // with a spinner
 +    std::wstring failed;  // why a request failed
-+    std::wstring take = L"Tab";  // the highlighted row's key: Tab takes a draft or a choice
 +    bool nudge = false;   // a key that does nothing here pointed at it: the highlighted row's Tab is lit
 +    bool column = false;  // the rows keep the key's column from the start (an approval before ↓)
 +
@@ -1162,13 +1160,13 @@ index 0000000..c0a117c
 +#endif
 diff --git a/src/Style.h b/src/Style.h
 new file mode 100644
-index 0000000..391efb4
+index 0000000..5db5c81
 --- /dev/null
 +++ b/src/Style.h
-@@ -0,0 +1,108 @@
+@@ -0,0 +1,101 @@
 +//
 +//    Claudish: the look of the candidate and message windows, after Windows 11's own popups
-+//    (a rounded corner, the system shadow, the app theme's colours). Header-only, LGPL like
++//    (a rounded corner, a shadow, the app theme's colours). Header-only, LGPL like
 +//    the rest of libIME2.
 +//
 +
@@ -1176,7 +1174,6 @@ index 0000000..391efb4
 +#define IME_STYLE_H
 +
 +#include <windows.h>
-+#include <string>
 +
 +namespace Ime {
 +
@@ -1185,7 +1182,7 @@ index 0000000..391efb4
 +struct Palette {
 +    COLORREF surface;
 +    COLORREF text;
-+    COLORREF muted;      // numbers, labels, the footer's words (4.5:1 or more on the surface)
++    COLORREF muted;      // labels, the footer's words (4.5:1 or more on the surface)
 +    COLORREF selection;  // the highlighted row's neutral fill
 +    COLORREF accent;     // its bar: the system accent
 +    COLORREF error;
@@ -1235,7 +1232,7 @@ index 0000000..391efb4
 +    if (appsUseDarkTheme())
 +        return { RGB(44, 44, 44), RGB(255, 255, 255), RGB(197, 197, 197),
 +                 mix(RGB(44, 44, 44), RGB(255, 255, 255), 11), systemAccent(true), RGB(255, 153, 164),
-+                 RGB(143, 143, 143), tile, false };  // keycap borders 3:1 or more (round 5)
++                 RGB(143, 143, 143), tile, false };  // keycap borders 3:1 or more
 +    return { RGB(249, 249, 249), RGB(26, 26, 26), RGB(92, 92, 92),
 +             mix(RGB(249, 249, 249), RGB(26, 26, 26), 7), systemAccent(false), RGB(196, 43, 28),
 +             RGB(138, 138, 138), tile, false };
@@ -1263,12 +1260,6 @@ index 0000000..391efb4
 +    HWND owner = hwnd ? ::GetWindow(hwnd, GW_OWNER) : nullptr;
 +    const UINT dpi = get && (owner || hwnd) ? get(owner ? owner : hwnd) : 0;
 +    return dpi ? dpi : (UINT)scaled(96);
-+}
-+
-+inline void fillRect(HDC dc, const RECT& rc, COLORREF color) {
-+    HBRUSH brush = ::CreateSolidBrush(color);
-+    ::FillRect(dc, &rc, brush);
-+    ::DeleteObject(brush);
 +}
 +
 +} // namespace Ime

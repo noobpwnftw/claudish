@@ -6,5 +6,5 @@ __pycache__/
 build/
 dist/
 AGENT_STOP
-platforms/macos/cd.tiff
+platforms/macos/*.tiff
 AGENT_STATE.md

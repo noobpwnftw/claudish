@@ -90,7 +90,7 @@ unblocked preparation without waiting for the owner. Keep the shared instruction
 ## Verification
 
 `python scripts/check.py` is the merge gate: unit tests, compile, diff, the IBus and PIME smokes and
-the settings page, each under 5 s. A longer job (a VM build and install, an evaluation) runs once,
+the settings page, each under 5 s (the settings page 10). A longer job (a VM build and install, an evaluation) runs once,
 on demand, in the background. Real typing is checked by the maintainer (owner, 2026-11-02: "you can
 test it yourself"): after a fix to keys or composition, install the build on the Mac and Windows
 VMs and run their key rigs, and the Linux typing in the short Docker rig. Never install services or

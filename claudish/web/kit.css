@@ -2,8 +2,7 @@
    design lab (design.html) use it as is; the native input methods match it, skin by skin, to the
    pixel. A skin sets only the tokens: type, colours, shape, and the key names. */
 
-/* The reference skin: the demo's own palette. Muted text is at least 4.5:1 on the surface, the
-   suggestion at least 3:1 on the page. */
+/* The reference skin: the demo's own palette. Muted text is at least 4.5:1 on the surface. */
 .kit{
   --k-font:system-ui,-apple-system,'Segoe UI',sans-serif;--k-size:15px;--k-small:12.5px;--k-line:1.4;
   --k-surface:#fbfaf6;--k-text:#141413;--k-muted:#6b6a64;--k-sel-mix:7%;
@@ -17,9 +16,7 @@
 }
 
 /* Your words and the machine's never look alike, by means every platform has. The composition is
-   the platform's own: one plain underline (macOS cannot colour it; Wayland cannot style it at all).
-   The suggestion is cd_AI's own text after the caret, in its UI font at the caret's height (only
-   macOS reports the app's font), and only at the end of a line, so it never covers your text. */
+   the platform's own: one plain underline (macOS cannot colour it; Wayland cannot style it at all). */
 .k-comp{text-decoration:underline solid currentColor;text-decoration-thickness:1px;text-underline-offset:.2em}
 
 /* The panel next to the caret, one anatomy for every state: an optional header (a small label for
@@ -77,9 +74,8 @@
   border:1px solid var(--k-border);border-radius:var(--k-radius);box-shadow:var(--k-shadow);font-family:var(--k-font);font-size:var(--k-small);white-space:nowrap}
 .k-toast .k-hint{color:var(--k-muted)}  /* a toast is a footer: its verbs are muted, as in every panel */
 .k-tile{display:inline-grid;place-items:center;flex:none;width:18px;height:18px;border-radius:4px;font-size:10px;font-weight:700;line-height:1}
-.k-tile.cd{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.k-tile.cd{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:color-mix(in srgb,var(--k-text) 12%,var(--k-surface));color:var(--k-text)}
 img.k-tile.ai{display:block}
-.k-tile.cd{background:color-mix(in srgb,var(--k-text) 12%,var(--k-surface));color:var(--k-text)}
 
 /* High contrast: the system's colours; the highlight keeps its bar and its key. */
 @media (forced-colors:active){

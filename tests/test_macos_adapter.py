@@ -184,8 +184,7 @@ def load_adapter():
     objc._C_OUT = b"o"
     appkit = types.ModuleType("AppKit")
     appkit.NSAttributedString = Grey
-    appkit.NSColor = types.SimpleNamespace(secondaryLabelColor=lambda: "secondaryLabelColor", textColor=lambda: "textColor")
-    appkit.NSForegroundColorAttributeName = "NSColor"
+    appkit.NSColor = types.SimpleNamespace(textColor=lambda: "textColor")
     appkit.NSEvent = types.SimpleNamespace(mouseLocation=lambda: types.SimpleNamespace(x=500, y=300))
     for name, value in {"NSEventMaskKeyDown": 1024, "NSEventTypeKeyDown": 10,
                         "NSEventMaskFlagsChanged": 4096, "NSEventTypeFlagsChanged": 12,
@@ -958,7 +957,7 @@ class MacOSAdapterTests(unittest.TestCase):
         finally:
             fresh.inputControllerWillClose()
 
-    def test_continue_starts_from_the_text_box_and_the_suggestion_is_grey(self):
+    def test_continue_starts_from_the_text_box_and_the_suggestion_is_the_panel(self):
         client = TextClient("Thanks for the review ")
         fresh = self.new_controller(client)
         fresh.activateServer_(None)

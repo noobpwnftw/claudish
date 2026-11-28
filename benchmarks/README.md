@@ -285,7 +285,8 @@ invented pronoun where a case names ones to avoid) and the judge passes it. The 
 labels: rewrite 92% on pass or fail (82 labels), continue 86% (110), slop 90% (110,
 [`eval/slop_labels.json`](eval/slop_labels.json)); Qwen2.5-14B reached 60% on slop and Qwen3-30B
 76% on continue. Cases split in halves by a hash of their id; the table reports the test half.
-Every output and verdict: [`eval/g53-slop-results.json`](eval/g53-slop-results.json).
+Every output and verdict: [`eval/g53-slop-results.json`](eval/g53-slop-results.json). Scored with
+[`compare.py`](compare.py); browser times from [`browser_latency.py`](browser_latency.py).
 
 Rewrite, in the slop tone (test half, 41 cases; latency on the GB10 GPU):
 

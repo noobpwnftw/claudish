@@ -129,8 +129,9 @@ python3 platforms/macos/package.py
 open dist/macos/cd_AI.pkg
 ```
 
-For development, `build.py --install` copies only the bundle; then add it by hand in **System
-Settings → Keyboard → Text Input → Edit → +** (under English), and log out and in after each update.
+For development, `build.py --install` copies only the bundle;
+`~/Library/Input\ Methods/Claudish.app/Contents/MacOS/Claudish register` then adds it and enables both
+modes (macOS asks once). Log out and in after each update.
 
 The keys are the same as on the other platforms ([Typing](using.md#typing)). ← and → move within
 the composition; other navigation keys, Option+← and Command or Control shortcuts commit the current
@@ -167,8 +168,8 @@ Apple silicon, `--variant vulkan` for most GPUs on Linux and Windows) and Gemma 
 QAT Q4_0, 5.2 GB; [why this model](../benchmarks/README.md#choosing-the-models-g53-2026-10-24)),
 writes the `llama-server` command into the `local` profile, and makes it the one cd_AI uses: the
 service starts the model with itself, and stops it when the settings switch to another model. Continue (a Shift tap) suggests the rest of a sentence only with a local
-model, or with a model a profile routes to it ([configuration](configuration.md#modes)); on
-Claude, Claude Code and Codex it is plain typing.
+model, or with a model a profile routes to it ([configuration](configuration.md#apps-bindings));
+otherwise it is plain typing.
 
 ## The service
 
