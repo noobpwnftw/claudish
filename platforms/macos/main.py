@@ -2,7 +2,7 @@
 
 Started by macOS, it is the input method. With arguments it is the rest of cd_AI, so one bundle
 with its own Python is all an install needs (G61): `Claudish serve|init|key|setup|doctor|...` run
-the claudish command line, and `Claudish register` adds and enables the input source.
+the claudish command line, and `Claudish register` adds the input source and enables its modes.
 """
 import os
 import sys
@@ -44,8 +44,16 @@ def command_line():
         identifier = str(bundle.bundleIdentifier())
         from controller import MODE_IDS
         print("register:", sources.register(str(bundle.bundlePath()), identifier, MODE_IDS.values()))
-        print("enable:", sources.enable(identifier))  # macOS asks once: "Allow … to enable cd_AI?"
+        # Enabled from a fresh process: this one's list is from before the registration.
+        import subprocess
+        itself = [os.environ["EXECUTABLEPATH"]] if "EXECUTABLEPATH" in os.environ else [sys.executable, __file__]
+        subprocess.run(itself + ["enable"], check=True)
         # Not selected: which input source is in use stays the person's choice (Control-Space).
+        return True
+    if sys.argv[1] == "enable":
+        import sources
+        from Foundation import NSBundle
+        print("enable:", sources.enable(str(NSBundle.mainBundle().bundleIdentifier())))  # macOS asks: "Allow …?"
         return True
     from claudish.__main__ import main as claudish
     sys.argv = ["claudish"] + sys.argv[1:]

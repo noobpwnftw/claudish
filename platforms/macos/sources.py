@@ -49,8 +49,22 @@ def register(path, bundle_id, modes=()):
     return 0
 
 
+def modes(bundle_id):
+    """Its input modes (Compose, Continue): what is enabled and selected. The input method itself
+    follows its modes; enabled alone, it offers neither."""
+    mode = str(wrap(constant("kTISTypeKeyboardInputMode")))
+    return [source for source in sources(bundle_id) if str(prop(source, "kTISPropertyInputSourceType")) == mode]
+
+
+def enabled(bundle_id):
+    """Whether every mode is enabled: a Shift tap selects the other one, which macOS refuses while
+    it is not."""
+    found = modes(bundle_id)
+    return bool(found) and all(prop(source, "kTISPropertyInputSourceIsEnabled") for source in found)
+
+
 def enable(bundle_id):
-    """Enable those not enabled yet (macOS asks the person: "Allow … to enable …?"); a reinstall
+    """Enable the modes not enabled yet (macOS asks the person: "Allow … to enable …?"); a reinstall
     over an enabled cd_AI asks nothing. Returns the statuses."""
-    return [carbon.TISEnableInputSource(source) for source in sources(bundle_id)
+    return [carbon.TISEnableInputSource(source) for source in modes(bundle_id)
             if not prop(source, "kTISPropertyInputSourceIsEnabled")]

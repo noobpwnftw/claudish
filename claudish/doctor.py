@@ -404,12 +404,11 @@ SDK_FIX = SDK_INSTALL + " in the checkout"
 
 
 def macos_enabled():
-    """Whether Text Input Sources has cd_AI enabled; None when it cannot be asked (a checkout's
-    Python without the bundle's sources module)."""
+    """Whether Text Input Sources has both of cd_AI's modes enabled; None when it cannot be asked (a
+    checkout's Python without the bundle's sources module)."""
     try:
         import sources  # the bundle's platforms/macos/sources.py
-        return any(sources.prop(source, "kTISPropertyInputSourceIsEnabled")
-                   for source in sources.sources("org.claudish.inputmethod.Claudish"))
+        return sources.enabled("org.claudish.inputmethod.Claudish")
     except Exception:
         return None
 
@@ -417,10 +416,10 @@ def macos_enabled():
 def check_ime_macos():
     bundle = Path.home() / "Library/Input Methods/Claudish.app"
     if bundle.is_dir():
-        if macos_enabled() is False:  # installed, but not in Input Sources (Don't Allow, or removed there)
-            return [("Input method", "fail", "installed, but not enabled in Text Input",
+        if macos_enabled() is False:  # installed, but a mode not in Input Sources (Don't Allow, or removed there)
+            return [("Input method", "fail", "installed, but Compose and Continue are not both enabled in Text Input",
                      "`claudish register` (macOS asks to allow it), or System Settings → Keyboard → Text "
-                     "Input → Edit → + → English → Claudish — Compose")]
+                     "Input → Edit → + → English → Claudish — Compose, and again for Claudish — Continue")]
         return [("Input method", "ok", "installed (%s)" % bundle, None)]
     return [("Input method", "fail", "Claudish.app is not installed",
              "install cd_AI.pkg again (in a checkout: python3 platforms/macos/build.py --install), then log out and back in")]
