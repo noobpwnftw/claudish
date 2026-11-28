@@ -18,6 +18,12 @@ class HelperDiscoveryTests(unittest.TestCase):
             self.assertEqual(handoff.arguments(template, "/tmp/n.md", "s1", resolve=True)[0], "/Users/me/.local/bin/claude")
             self.assertTrue(handoff.line(template, "/tmp/n.md", "s1").startswith("claude --session-id s1 "))
 
+    def test_a_terminal_draft_uses_the_profiles_handoff_words(self):
+        """line() dropped the profile's box words (a local list took their name): a terminal's
+        draft had the shipped handoff prompt."""
+        self.assertIn("Read {}".format("/tmp/n.md"),
+                      handoff.line(["claude", "{prompt}"], "/tmp/n.md", words={"handoff": "Read {note}"}))
+
     def test_the_note_and_prompt_are_the_profiles_words(self):
         """Words a helper model reads come from the templates (box.handoff, box.handoff_note), as the
         profile has them; the shipped ones as before."""

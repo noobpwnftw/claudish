@@ -274,7 +274,7 @@ def ago(started):
 
 def line(template, note, session="", words=None):
     """The helper's command as one double-quoted line, or None when a shell would read it otherwise."""
-    words = []
+    parts = []
     # A Windows service has your own PATH: a program it cannot find, your prompt cannot either (Claude
     # Code's installer leaves claude.exe off it), so the draft names it in full. Elsewhere your
     # shell's PATH has what a login service's lacks (~/.local/bin), and the name stays.
@@ -286,8 +286,8 @@ def line(template, note, session="", words=None):
         # Quoted unless only characters no shell reads specially ((x), *, #, ~, a PowerShell @ or ,).
         # The program itself is quoted only for a space (PowerShell takes a quoted one as a string).
         plain = " " not in argument if index == 0 else SAFE_WORD.fullmatch(argument)
-        words.append(argument if plain else '"%s"' % argument)
-    return " ".join(words)
+        parts.append(argument if plain else '"%s"' % argument)
+    return " ".join(parts)
 
 
 def short_path(path):
