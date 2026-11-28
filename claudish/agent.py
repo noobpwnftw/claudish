@@ -1,4 +1,4 @@
-"""Claude Code as the agent behind a session (G18), over its stream-json protocol.
+"""Claude Code as the agent behind a session, over its stream-json protocol.
 
 The profile's "session_command" starts it, for example:
   ["claude", "--print", "--input-format", "stream-json", "--output-format", "stream-json",

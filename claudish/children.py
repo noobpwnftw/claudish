@@ -113,7 +113,8 @@ def spawn(argv, what, job=True, **options):
     if os.name == "nt":
         options.setdefault("creationflags", NO_WINDOW)
     process = subprocess.Popen(argv, **options)
-    process.claudish_job = bind_to_this_process(process, what) if job else None
+    if job:
+        bind_to_this_process(process, what)
     return process
 
 

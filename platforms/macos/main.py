@@ -1,7 +1,7 @@
 """Entry point bundled as Claudish.app by py2app.
 
 Started by macOS, it is the input method. With arguments it is the rest of cd_AI, so one bundle
-with its own Python is all an install needs (G61): `Claudish serve|init|key|setup|doctor|...` run
+with its own Python is all an install needs: `Claudish serve|init|key|setup|doctor|...` run
 the claudish command line, and `Claudish register` adds the input source and enables its modes.
 """
 import os

@@ -521,7 +521,7 @@ class ClaudishTextService(TextService):
             if self.state.ghost and not self.caret_stayed():  # a click (or the app's autocorrect) moved the text:
                 self.drop_live()  # not shown for it, and continue starts again from the app's text
                 return
-            panel = None if self.state.inside else self.state.panel()
+            panel = self.state.panel()
             self.drawn_ghost = self.state.ghost if panel else ""
             trace("suggestion", "len=%d" % len(self.state.ghost), "inside=%s" % self.state.inside)
             self.setPanel(panel)

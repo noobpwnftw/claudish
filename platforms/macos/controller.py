@@ -56,7 +56,7 @@ SECURE = []
 MODE_IDS = {"compose": "org.claudish.inputmethod.Claudish.English",
             "continue": "org.claudish.inputmethod.Claudish.Continue"}
 INPUT_MODE_TAG = int.from_bytes(b"imim", "big")  # kTSMDocumentInputModePropertyTag
-MODE_TOAST = False  # macOS says the new input mode at the caret itself; cd_AI's toast is kept, off (owner)
+MODE_TOAST = False  # macOS says the new input mode at the caret itself; cd_AI's toast is kept, off
 # One candidate panel for the server, as in Apple's sample: a panel per controller registers with
 # the server and is freed with its controller, and IMK later messaged the freed panel while
 # deactivating (a crash on macOS 26).
@@ -333,8 +333,7 @@ class ClaudishInputController(IMKInputController):
 
     @objc.python_method
     def caret(self, client, start=False):
-        """The caret's line in screen coordinates ((x, y), (w, h)), y at the line's bottom, for the
-        overlay; with start, where the composition starts (the caret when nothing is composed), for
+        """The caret's line in screen coordinates ((x, y), (w, h)), y at the line's bottom; with start, where the composition starts (the caret when nothing is composed), for
         the panel and the toasts (docs/design/design.md, Placement).
         IMK's lineHeightRectangle is what input methods place windows by; firstRectForCharacterRange
         came back with y at the line's top in our tests, so it is the fallback, corrected for that."""
@@ -377,9 +376,8 @@ class ClaudishInputController(IMKInputController):
 
     @objc.python_method
     def show_ghost(self, client):
-        """Continue's suggestion, in the panel at the caret (docs/design/design.md). Continue asks
-        only at the end of a line (inside)."""
-        if not self.state.ghost or self.state.inside:
+        """Continue's suggestion, in the panel at the caret (docs/design/design.md)."""
+        if not self.state.ghost:
             self.hide_panel()
             return
         before = self.around_caret(client)[0] if client is not None else ""
@@ -467,8 +465,7 @@ class ClaudishInputController(IMKInputController):
 
     @objc.python_method
     def owns_shared(self):
-        """Whether the shared panel and suggestion are this box's to hide: it is the one in use, or
-        none is."""
+        """Whether the shared panel is this box's to hide: it is the one in use, or none is."""
         return OWNER[0] in (self, None)
 
     @objc.python_method
@@ -542,7 +539,7 @@ class ClaudishInputController(IMKInputController):
             return substring(client, location, length) if length > 0 else ""
         try:
             location, length = span(client.selectedRange())
-            marked = span(client.markedRange())  # our own composition or suggestion is not the app's text
+            marked = span(client.markedRange())  # our own composition is not the app's text
             if marked[0] != NSNotFound and marked[1]:
                 location, length = marked
             total = client.length()
@@ -625,7 +622,7 @@ class ClaudishInputController(IMKInputController):
             state.accent, self.dead_state = found
             client.setMarkedText_selectionRange_replacementRange_(marked(state.accent), (len(state.accent), 0),
                                                                   (NSNotFound, 0))
-            self.follow_caret(client)  # the suggestion stays after the accent, not under it
+            self.follow_caret(client)
             return True
         if accent:
             unmark(client)
@@ -756,9 +753,8 @@ class ClaudishInputController(IMKInputController):
     @objc.python_method
     def handle(self, event, client):
         if secure_input():  # a password field: straight in, nothing shown, nothing sent
-            if self.state.text or self.state.ghost or self.state.accent:  # it came on while composing (Secure Keyboard Entry):
-                self.finish(client)  # your words go in first, as on a focus change; no suggestion stays
-                self.state.dismiss()
+            if self.state.text or self.state.accent:  # it came on while composing (Secure Keyboard Entry):
+                self.finish(client)  # your words go in first, as on a focus change
             self.hide_panel()
             TOAST.hide()
             return False

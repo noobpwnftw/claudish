@@ -1,4 +1,4 @@
-"""Build cd_AI-setup.exe (G61): one installer for Windows on x64 and ARM64, no Python to install.
+"""Build cd_AI-setup.exe: one installer for Windows on x64 and ARM64, no Python to install.
 
 python platforms/windows/package.py [--pime-root C:\\PIME-build] [--out dist\\windows]
 

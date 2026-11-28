@@ -2,8 +2,7 @@
 
 python scripts/check.py    # unit tests, compile, diff, IBus and PIME smokes, the settings page
 
-Each check reports PASS, FAIL, or SKIP with a reason, and has 5 seconds (owner, 2026-10-24: a
-check that takes longer is not one we run); the settings page, a browser through every state of
+Each check reports PASS, FAIL, or SKIP with a reason, and has 5 seconds; the settings page, a browser through every state of
 the window, has 10. Real typing on each OS is checked by hand.
 """
 import argparse
@@ -154,8 +153,7 @@ def main():
     browser = Path(args.browser_python) if args.browser_python else ROOT / ".tools/browser-venv/bin/python"
     if browser.is_file():  # its own service and config directory: no model, and never yours
         chromium = chromium_path(args)
-        # A browser and a service of its own, through every state of the window: it may take longer
-        # (owner, 2026-11-02).
+        # A browser and a service of its own, through every state of the window: it may take longer.
         run("settings page", [str(browser), "tests/settings_page.py"] + (["--executable", chromium] if chromium else []),
             limit=2 * LIMIT)
     else:

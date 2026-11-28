@@ -12,8 +12,8 @@ from urllib.error import URLError
 from urllib.request import urlopen
 
 # Pinned to the upstream revisions measured in benchmarks/; the hashes are their LFS SHA-256.
-# gemma: the local model for people (G53: slop as well as anything tried; Apache-2.0); tiny and
-# small: the gate's quick test models.
+# gemma: the local model for people (G53: slop as well as anything tried; Apache-2.0); tiny and small:
+# the benchmarks' small models; small is also the static demo's.
 PRESETS = {
     "gemma": ("google/gemma-4-E4B-it-qat-q4_0-gguf", "4b4a2c1d584be7264f87aac328a1bc739ce81b6c",
               "gemma-4-E4B_q4_0-it.gguf", 5154941280,
@@ -40,7 +40,7 @@ def windows_curl(error):
 
     A fresh Windows fetches missing root certificates on demand, but only for its own TLS
     stack (Schannel), so Python can fail where a browser succeeds. curl.exe (Windows 10+) uses
-    Schannel. Safe either way: every file is checked against its pinned size and SHA-256."""
+    Schannel."""
     curl = shutil.which("curl.exe")
     if platform.system() == "Windows" and curl and isinstance(getattr(error, "reason", None), ssl.SSLCertVerificationError):
         return curl

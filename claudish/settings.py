@@ -1,4 +1,4 @@
-"""The settings window's model (G62): what it shows, and the few changes it makes to config.json.
+"""The settings window's model: what it shows, and the few changes it makes to config.json.
 
 The window offers the model (Claude with an API key, Claude Code's `claude` command for a Claude
 subscription, Codex's `codex` command for a ChatGPT subscription, or any OpenAI-compatible API), the
@@ -42,7 +42,7 @@ def command_path(name, extension_glob=None):
     if extension_glob:
         places += sorted((Path(p) for p in glob.glob(str(home / extension_glob))  # the command, not its helpers
                           if Path(p).name in (name, name + ".exe")), key=version_order, reverse=True)
-    return next((str(p) for p in places if p.is_file() and os.access(p, os.X_OK)), None) or from_shell(name)
+    return next((str(p) for p in places if runs(p)), None) or from_shell(name)
 
 
 SHELL_ANSWERS = {}  # name -> (when, path): the shell asked again after SHELL_SECONDS
@@ -78,7 +78,7 @@ def ask_shell(name, shell):
         return None
     for line in reversed(done.stdout.splitlines()):  # after anything the shell's startup files print
         line = line.strip()
-        if line.startswith("/") and os.path.basename(line) == name and os.path.isfile(line) and os.access(line, os.X_OK):
+        if line.startswith("/") and os.path.basename(line) == name and runs(line):
             return line
     return None
 
@@ -175,18 +175,9 @@ def unreadable(path, data):
     return None
 
 
-def key_state():
-    """Where Claude's credential comes from (keys.claude_credential), or "missing"."""
-    return keys.claude_credential()[0] or "missing"
-
-
-def typed():
-    from .service import typed
-    return typed()
-
 
 def state(path=None):
-    """What the window shows. Never the key itself: only whether there is one, and where."""
+    """What the window shows."""
     path = path or config.default_path()
     data, problem = loaded(path)  # a problem: the window shows the starter, and how to fix it
     locked = bool(problem)  # nothing the window changes can be used: the file comes first
@@ -211,9 +202,11 @@ def state(path=None):
     in_use_url = entry.get("model_url") or config.DEFAULTS["model_url"]
     in_use_models = models if choice == "server" else server_models(in_use_url) if serving else []
     tone = entry.get("tone") or data.get("tone") or "corporate"  # the one in use: the profile's own, else the file's
+    from .service import typed
+    source, variable = keys.claude_credential()
     return {
         "profile": name, "choice": choice,
-        "key": key_state(), "key_where": keys.where(), "key_env": keys.claude_credential()[1],
+        "key": source or "missing", "key_where": keys.where(), "key_env": variable,
         "server": {"url": server.get("model_url", ""), "model": server.get("model") or "",
                    "key": "saved" if keys.server_key(server.get("model_url", "")) else "missing",
                    "key_where": keys.where(keys.server_name(server.get("model_url", "")))},

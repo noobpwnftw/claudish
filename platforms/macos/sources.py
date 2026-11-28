@@ -1,5 +1,5 @@
 """Text Input Sources (Carbon, via ctypes and PyObjC): register and enable an input method, so the
-installer adds cd_AI without the person going to Settings (G61).
+installer adds cd_AI without the person going to Settings.
 
 Each call should be a fresh process: Text Input Sources caches its list per process, so a process
 that started before the person clicked Allow keeps seeing the old answer.

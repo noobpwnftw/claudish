@@ -170,7 +170,6 @@ def check_service():
 
 def ours():
     """Whether the service answering is this account's: it takes this account's token."""
-    from urllib.error import HTTPError
     from .client import settings_url
     try:
         settings_url(SERVICE)
@@ -399,7 +398,7 @@ def check_ime_windows():
 
 
 # Every installer has it; a checkout installs it into its venv.
-SDK_INSTALL = '%s -m pip install -e ".[claude]"' % sys.executable  # in cd_AI's checkout
+SDK_INSTALL = '%s -m pip install -e ".[claude]"' % sys.executable
 SDK_FIX = SDK_INSTALL + " in the checkout"
 
 
@@ -482,8 +481,6 @@ def marks():
 
 
 def main(as_json=False):
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(errors="replace")  # a diagnostic tool must never die on its own output
     symbols = marks()
     from .service import as_typed
     results = [(n, s, d, as_typed(f) if f else f) for n, s, d, f in run()]

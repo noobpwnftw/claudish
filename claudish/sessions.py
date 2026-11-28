@@ -1,4 +1,4 @@
-"""Agent sessions at the caret (G18): an instruction becomes a session with events and choices.
+"""Agent sessions at the caret: an instruction becomes a session with events and choices.
 
 A driver runs the agent and reports events; the input method polls them and answers questions:
   progress  {"text"}                 what the agent is doing ("reading app.py")

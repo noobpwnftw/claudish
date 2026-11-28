@@ -515,9 +515,9 @@ class ModelServer:
         self.thread.start()
 
     def answers(self):
-        from urllib.request import ProxyHandler, build_opener
+        from .client import OPENER
         try:
-            with build_opener(ProxyHandler({})).open(self.url + "/health", timeout=0.5) as response:
+            with OPENER.open(self.url + "/health", timeout=0.5) as response:
                 return response.status == 200
         except OSError:
             return False

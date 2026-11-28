@@ -1,4 +1,4 @@
-"""API keys where the service can read them (G61, G62).
+"""API keys where the service can read them.
 
 The environment comes first (ANTHROPIC_API_KEY, or a profile's api_key_env); then the key saved in
 cd_AI's settings: the Keychain on macOS, elsewhere a file beside the config. A service started at login sees no shell variables, so a saved key is how one reaches it.

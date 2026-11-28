@@ -1,4 +1,4 @@
-"""The shape of what a model answers (docs/design/architecture.md, G69): every mode answers
+"""The shape of what a model answers (docs/design/architecture.md): every mode answers
 {"drafts": [text, ...]}, one draft, or two or three versions when an instruction asks for several.
 A backend that takes a schema is held to it (an OpenAI-compatible server's response_format, the
 Claude API's output_config, Claude Code's --json-schema, a Codex turn's outputSchema), so the

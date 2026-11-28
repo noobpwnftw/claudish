@@ -20,9 +20,7 @@ def main():
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="replace")
     args, parser, passthrough = parse(sys.argv[1:])
-    handler = COMMANDS.get(args.command)
-    if not handler:
-        return None
+    handler = COMMANDS[args.command]
     try:
         try:
             return handler(args, parser, passthrough)
@@ -134,8 +132,7 @@ def parse(argv):
     shown.add_argument("--url", default=SERVICE)
     shown.add_argument("--print", action="store_true", help="Print the address instead of opening it")
     shown.add_argument("--first", action="store_true", help="With the first-run line (log out, then Tab)")
-    recent = commands.add_parser("recent", help="What the last requests sent, to which model, and what came back "
-                                 "(in the service's memory only)")
+    recent = commands.add_parser("recent", help="What the last requests sent, to which model, and what came back")
     recent.add_argument("--full", action="store_true", help="Print the whole system prompt and turn")
     recent.add_argument("--clear", action="store_true", help="Forget them now")
     recent.add_argument("--url", default=SERVICE)
@@ -158,7 +155,8 @@ def open_settings(args, parser, passthrough):
     from .client import port_of, read_token, settings_url
     # Just installed, the service may still be starting: its first start (a fresh Python, a
     # virus scan) can take as long as setup waits for it.
-    deadline = time.monotonic() + (60 if args.first else 10)
+    from .setup import WAIT
+    deadline = time.monotonic() + (WAIT if args.first else 10)
     while time.monotonic() < deadline:
         sent = read_token(port_of(args.url))
         try:
@@ -456,7 +454,6 @@ def run_service(rewriter, port, reload, config_path, ready):
 
 def show_recent(url, full=False):
     """The service's last requests: who answered, what was observed, what was sent, how long it took."""
-    import time
     from .client import call
     try:
         items = call(url, "/recent")["recent"]

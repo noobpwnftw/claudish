@@ -1,4 +1,4 @@
-"""Build cd_AI.pkg from the bundle build.py made (G61): one download, no Developer ID.
+"""Build cd_AI.pkg from the bundle build.py made: one download, no Developer ID.
 
 python platforms/macos/package.py [--out dist/macos/cd_AI.pkg]
 

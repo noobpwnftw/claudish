@@ -2,7 +2,7 @@
 
 Each step checks first and does nothing when it is already done. A step that changes
 anything runs only after a yes (or with --yes); --dry-run only shows the plan. Steps
-that need an administrator (Windows, macOS input methods) print the exact command.
+it cannot do itself (an installer, a system package) say what to do.
 """
 import platform
 import shutil
@@ -133,7 +133,7 @@ def step_model():
 
 
 def step_backend(settings):
-    """A model you point it at (hosted, or a server of your own): the Anthropic SDK and a key, an
+    """A model you point it at: the Anthropic SDK and a key, an
     agent command, or a server that answers. cd_AI ships none."""
     status, detail, fix = doctor.check_backend({"settings": settings})
     if status == "ok":
@@ -309,8 +309,7 @@ def ask(question):
 
 
 def choose_tone():
-    """The first run's one question: which tone (owner, 2026-10-24: slop for fun, proofread for
-    work). Enter keeps the default; a name, or a few words, picks another."""
+    """The first run's one question: which tone. Enter keeps the default; a name, or a few words, picks another."""
     print("Which tone? Enter keeps corporate slop.")
     for name, tone in TEMPLATES["tones"]["named"].items():
         print("  %-10s %s" % (name, tone.get("about", "")))
@@ -335,7 +334,7 @@ def run(profile=None, yes=False, dry_run=False, variant=None, skip=(), tone=None
     symbols = doctor.marks()
     shown = {"done": symbols["ok"], "todo": "→" if symbols is doctor.MARKS else "->",
              "manual": symbols["warn"], "skip": symbols["skip"]}
-    print("Setting up Claudish for profile %r.\n" % (name or config.STARTER["profile"]))
+    print("Setting up Claudish for profile %r.\n" % name)
     manual, started, missing = [], False, []
     local = any(step[0] == "llama.cpp" for step in steps)
     for label, state, detail, action in steps:

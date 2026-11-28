@@ -1,7 +1,7 @@
 """Conversations per text box, and the model driver that runs each instruction as a turn in one.
 
 Design: docs/design/architecture.md. A conversation belongs to a text box (the adapter sends an id per
-input context) and keeps the instructions, the first draft of each answer, and the tool calls with
+input context) and keeps the instructions, the drafts of each answer, and the tool calls with
 their results; the text around the caret is sent fresh each turn. Conversations live only in memory
 and end after an idle period. Tool calls go through one policy: read-only tools run, writes ask
 (once per conversation if you allow it for the conversation), destructive tools ask every time.
@@ -19,7 +19,7 @@ from .tools import Finished
 IDLE_SECONDS = 1800
 MAX_AGENTS = 4  # agent processes kept running (rest_agents)
 SWEEP_SECONDS = 60  # how often idle conversations are looked for
-KEPT_MESSAGES = 60  # the oldest turns go first; a summary would be kinder (docs: compaction)
+KEPT_MESSAGES = 60  # the oldest turns go first
 KEPT_CHARACTERS = 24000  # and within what a small local model's context holds beside the text box
 # A model call in an instruction: sent on purpose and awaited, with tools and a long context, so
 # it may take far longer than a suggestion while typing (the profile's timeout, if longer).
@@ -258,12 +258,11 @@ class ModelDriver:
         box_words = self.rewriter.modes["instruct"]["box"]  # the profile's (handoff, handoff_note)
         for title, helper in handoff.helpers(self.rewriter.helper).items():
             def hand_over(arguments, title=title, helper=helper):
-                import os
                 import uuid
                 task = str(arguments.get("task") or "").strip()[:500]
                 note = handoff.write_note(task, box.observations, box_words)
                 session = str(uuid.uuid4()) if any("{session}" in part for part in helper) else ""
-                # A handle, so a later "is it done?" in this text box can look (G44).
+                # A handle, so a later "is it done?" in this text box can look.
                 record = {"helper": title, "program": handoff.program(helper), "task": task, "session": session,
                           "note": note, "tmux": "", "cwd": "", "started": time.time()}
                 if box.kind == "terminal":

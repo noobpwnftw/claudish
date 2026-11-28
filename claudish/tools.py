@@ -1,4 +1,4 @@
-"""Agentic instruct (G17): an instruction may call the profile's MCP tools, then draft.
+"""Agentic instruct: an instruction may call the profile's MCP tools, then draft.
 
 Profile: "tools": ["notes", {"server": "github", "trust": ["get_pull_request"]}] names entries of
 mcp_servers. Tools the server marks read-only (readOnlyHint), and the ones the user vouches for

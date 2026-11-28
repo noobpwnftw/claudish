@@ -241,8 +241,8 @@ class Suggestions:
         session = mode == "instruct" and immediate  # sent: a turn of this text box's conversation
         with self.condition:
             self.generation += 1
-            self.pending = None if session else (revision, text, mode, app, look, immediate, before, after, purpose,
-                                                 draft, time.monotonic() + (0 if immediate else self.debounce))
+            self.pending = None if session else (revision, text, mode, app, look, before, after, purpose,
+                                                 time.monotonic() + (0 if immediate else self.debounce))
             # A newer request makes earlier suggestions stale; an agent session's events stay.
             kept = [result for result in self.results if "session" in result[1]]
             self.results.clear()
@@ -481,7 +481,7 @@ class Suggestions:
                     self.condition.wait()
                 if self.closed:
                     return
-                revision, text, mode, app, look, immediate, before, after, purpose, draft, due = self.pending
+                revision, text, mode, app, look, before, after, purpose, due = self.pending
                 remaining = due - time.monotonic()
                 if remaining > 0:
                     self.condition.wait(remaining)

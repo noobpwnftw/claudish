@@ -325,7 +325,6 @@ def read_mcp(provider):
 
     # On a thread of its own: the SDK's shutdown of a server that hangs takes seconds more after the
     # timeout, which the request does not wait for (the server still ends, in the background).
-    import threading
     done, outcome = threading.Event(), {}
 
     def run():

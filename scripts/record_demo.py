@@ -9,7 +9,6 @@ Playwright and Pillow, such as .tools/browser-venv).
 """
 import argparse
 import asyncio
-import glob
 import os
 import subprocess
 import sys
@@ -97,8 +96,8 @@ def main():
     parser.add_argument("--out", type=Path, default=ROOT / "dist" / "cd_AI-demo.gif")
     parser.add_argument("--chromium", help="Chromium executable for Playwright")
     args = parser.parse_args()
-    chromium = args.chromium or next(iter(sorted(glob.glob(os.path.expanduser(
-        "~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome")))), None)
+    from check import chromium_path
+    chromium = chromium_path(args)
     with tempfile.TemporaryDirectory() as scratch:
         scratch = Path(scratch)
         service = subprocess.Popen([sys.executable, "-m", "claudish", "serve", "--model-url", args.model_url,

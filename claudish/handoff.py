@@ -1,4 +1,4 @@
-"""Helpers (G39): an agent such as Claude Code, offered to the model as one more tool that acts.
+"""Helpers: an agent such as Claude Code, offered to the model as one more tool that acts.
 
 The profile's "helper" is the command that starts it, with {prompt} (a request to read a note) or
 {note} (the note's path), for example ["claude", "{prompt}"]. The task and what was observed go
@@ -81,7 +81,6 @@ def unsupervised_claude():
     """Whether Claude Code's settings make it skip permission prompts (defaultMode): the user's,
     and the local ones of the folder its window starts in (the home folder). "dontAsk" denies
     what is not allowed already: supervised."""
-    import json
     for file in ("settings.json", "settings.local.json"):
         path = os.path.join(os.path.expanduser("~"), ".claude", file)
         try:
@@ -155,11 +154,11 @@ def arguments(template, note, session="", resolve=False, words=None):
 
 
 def progress(handle, entries=4):
-    """What a helper is doing now, for "is it done?" in the same text box (G44), read without
+    """What a helper is doing now, for "is it done?" in the same text box, read without
     sending it anything: Claude Code's transcript of the session Claudish started it on, Codex's
     session that mentions the handoff note, or else the tmux window it was opened in."""
     said, last = [], None
-    agent = handle.get("program") or handle["helper"]  # (a handle from before it was recorded)
+    agent = handle.get("program") or handle["helper"]
     if agent == "claude" and handle.get("session"):
         said, last = claude_said(handle)
     elif agent == "codex" and handle.get("note"):
@@ -249,7 +248,6 @@ def tmux_pane(name):
 def jsonl(path, lines=400, tail=1 << 20):
     """The transcript's last entries (objects only), from its last tail bytes: a long session is not
     read whole at every check, and a line half written as it is read is skipped."""
-    import json
     try:
         with open(path, "rb") as source:
             source.seek(max(0, source.seek(0, os.SEEK_END) - tail))

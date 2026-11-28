@@ -74,7 +74,7 @@ def make_server(rewriter, port=PORT, token=None, reload=None, config_path=None):
         # What is running goes on: sessions, each text box's conversation, the recent requests.
         fresh.sessions, fresh.conversations, fresh.recent = rewriter.sessions, rewriter.conversations, rewriter.recent
         old = rewriter
-        same = (old.warm and fresh.warm and type(old.warm) is type(fresh.warm)
+        same = (old.warm and fresh.warm
                 and warm_key(old.warm) == warm_key(fresh.warm)  # its kind, command, model and words
                 and not old.warm.state.startswith("failed"))  # picked again after a failure: a new start
         fresh.adoptable = old.hand_over()  # routed profiles' model processes go on, for fresh to take up

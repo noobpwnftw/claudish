@@ -321,18 +321,18 @@ class Rewriter:
         self.max_context_chars = DEFAULTS["max_context_chars"]  # (from_settings sets the profile's)
         self.bindings = list(bindings)
         from .sessions import Sessions
-        self.sessions = Sessions()  # instructions as sessions: events, questions, a result (G18)
+        self.sessions = Sessions()  # instructions as sessions: events, questions, a result
         import collections
         # The last requests, in memory only (never on disk): what was sent, to whom, and what came
-        # back, for `claudish recent` (G41). Shared with routed profiles, like the sessions.
+        # back, for `claudish recent`. Shared with routed profiles, like the sessions.
         self.recent = collections.deque(maxlen=RECENT)
         from .conversation import Conversations
         self.conversations = Conversations()  # one per text box (docs/design/architecture.md)
         self.session_command = None  # profile "session_command": a stream-json agent such as Claude Code
-        self.toolbox = None  # profile "tools": read-only MCP tools an instruction may call (G17)
+        self.toolbox = None  # profile "tools": read-only MCP tools an instruction may call
         self.look_command = None  # profile "look_command": argv that writes a PNG of the focused window
         self.read_terminal = True  # profile "read_terminal": a terminal's last lines go with an instruction
-        self.helper = None  # profile "helper": an agent (or named agents) an instruction may hand the task to (G39)
+        self.helper = None  # profile "helper": an agent (or named agents) an instruction may hand the task to
         self.launcher = None  # profile "launcher": how a helper opens (["tmux", "new-window", "{command}"])
         self.profile = None  # the profile's name in the config file
         self.problem = None  # why the config is not used (the service runs with no model meanwhile)

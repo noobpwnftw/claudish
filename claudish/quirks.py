@@ -1,6 +1,5 @@
 """What a model's plain-text answer is read through when its backend takes no schema (a command,
-a server without json_schema; claudish/shapes.py is the rule): known habits of models, declared
-here and nowhere else. Each one strips what is not the answer; none rewrites the answer."""
+a server without json_schema; claudish/shapes.py is the rule): known habits of models. Each one strips what is not the answer; none rewrites the answer."""
 import re
 
 # A tool call the server did not parse, left in the reply as text (Gemma's "<|tool_call>call:...",

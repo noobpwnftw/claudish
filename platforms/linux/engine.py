@@ -247,8 +247,7 @@ class ClaudishEngine(IBus.Engine):
 
     def render(self):
         state = self.composition
-        panel = None if state.live and state.inside else state.panel()  # continue: its suggestion, at a line's end
-        self.drawn = panel
+        panel = self.drawn = state.panel()
         if screen().shell:
             # cd_AI's GNOME Shell extension draws the panel (the design lab's GNOME mock); IBus keeps
             # only the composition, as the platform's plain preedit.
@@ -442,8 +441,7 @@ class ClaudishEngine(IBus.Engine):
             state.type_live(char)  # continue types exactly the key: the app inserts it itself
             self.changed()
             # Passed on rather than committed: the app then reports its caret after the key (a
-            # commit from here leaves the reported caret one character behind, and the suggestion
-            # would be drawn over the space you just typed).
+            # commit from here leaves the reported caret one character behind).
             return False
         state.change("")  # Enter, arrows, anything else: the app's, and the context starts over
         self.changed()
@@ -811,7 +809,7 @@ class ClaudishEngine(IBus.Engine):
             return
         if screen().shell:  # the mode switch briefly at the caret, or the held exchange's pill
             screen().publish(self.drawn, spec, lasting=lasting)
-        elif not (self.composition.text or self.composition.ghost):  # say which mode, until the next key
+        elif not self.composition.text:  # say which mode, until the next key
             self.update_auxiliary_text(IBus.Text.new_from_string("cd_AI · " + self.composition.mode), True)
             self.saying = True
 

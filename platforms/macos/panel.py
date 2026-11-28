@@ -1,11 +1,9 @@
-"""cd_AI's own panel and suggestion overlay on macOS (the visual pass, G45; docs/design/design.md).
+"""cd_AI's own panel on macOS (G45; docs/design/design.md).
 
 The panel draws Composition.panel()'s description as the design lab does (claudish/web/design.html,
 macOS skin): an optional header (a small label, then the content as is), rows (the highlighted
 one a neutral fill with the system accent bar and the key that takes it), and one footer (the AI
-tile or a warning mark, what is happening, each key with its verb). The
-overlay draws continue's suggestion right after the caret, in the system font at the caret's
-height. Non-activating panels: the app keeps the keyboard; a click on a row picks it.
+tile or a warning mark, what is happening, each key with its verb). Non-activating panels: the app keeps the keyboard; a click on a row picks it.
 """
 import objc
 from AppKit import (NSBackingStoreBuffered, NSBezierPath, NSColor, NSEdgeInsetsMake, NSFont, NSFontWeightBold,
@@ -117,8 +115,7 @@ def tile(text, background, foreground, round_=False):
 
 def key_label(key, lit=False, size=SMALL):
     """A key's glyph, bare as in macOS menus: at its words' size (the system font draws ⇥ ↩ ↑↓
-    to sit on the text's baseline, as in a menu's shortcuts), heavier and at full contrast
-    (round 5: the hint's grey was too faint); lit when a key that does nothing here pointed at it: a keycap, as on
+    to sit on the text's baseline, as in a menu's shortcuts), heavier and at full contrast; lit when a key that does nothing here pointed at it: a keycap, as on
     every platform (the accent's outline, tinted inside; kit.css .k-cap.lit)."""
     glyph = label(KEYS.get(key, key), size, NSFontWeightSemibold)
     if not lit:

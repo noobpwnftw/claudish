@@ -105,12 +105,12 @@ def window(before, after):
 # compose (where cd_AI starts) holds what you type: Tab shows a rewrite (Tab again puts it in),
 # Shift+Enter sends it as an instruction and offers drafts, Enter keeps it as it is, and Esc steps
 # back until it is gone. continue types like en_US: your keys go straight in, and the rest of the
-# sentence waits after the caret for Tab (docs/design/design.md).
+# sentence waits in the panel for Tab (docs/design/design.md).
 MODES = ("compose", "continue")
 # Tab takes the model's text (a suggestion, a rewrite, a draft, an answer to read); Shift+Enter talks
 # to the model (sends an instruction, a follow-up, a reply, an answer to its question); Enter only puts
 # your own words in. Neither inserts the model's words, so a reflexive Enter after sending inserts
-# nothing (owner, 2026-10-24; Enter and Shift+Enter swapped by default, 2026-10-25).
+# nothing.
 SHIFT_TAP_SECONDS = 0.5  # Shift alone, released within this: a held Shift (a click, a selection) is not a tap
 ROLLED_SHIFT_SECONDS = 0.3  # Shift pressed this soon after another key is rolled typing, not a tap
 # Characters typed in continue an app may not report yet at the next key (a browser answers from a
@@ -119,7 +119,7 @@ LAG = 3
 TOAST_SECONDS = 2  # a toast that is not a pill (done, dropped), on every platform
 HELD_SECONDS = 600  # an exchange held after a focus change is offered on return for this long
 HOLDS = 3  # text boxes with an exchange held at once: with the one on screen, the service's 4 sessions
-# The panel stays shorter than a screen (G64): about this many rows of text at about ROW characters.
+# The panel stays shorter than a screen : about this many rows of text at about ROW characters.
 # Past it, drafts other than the highlighted one show their first two rows, and a text taller than
 # the panel shows its first rows and an ellipsis. Tab still takes the whole text.
 PANEL_ROWS = 24
@@ -376,7 +376,7 @@ class Composition:
         """Whether Enter (Shift+Enter with shift) talks to the model rather than keeping your words:
         the summon key sends every word that goes to the model (an instruction, a follow-up, a
         reply); Tab takes what it offers; the other key only ever puts your own words in, and does
-        nothing once the model is asked (owner, 2026-10-25)."""
+        nothing once the model is asked."""
         return not shift if self.summon == "Enter" else shift
 
     def change(self, text):
@@ -445,7 +445,7 @@ class Composition:
         """What the composition shows: your own words, never the model's (a rewrite waits in the
         panel until Tab). A sent instruction stays the composition while its exchange is open, and
         a reply you type takes its place: choices never show without a
-        composition (owner, 2026-10-24: macOS apps pass an input method Return, Tab and the arrows
+        composition (macOS apps pass an input method Return, Tab and the arrows
         only while there is marked text, and not reliably; so on every platform)."""
         if self.answered:
             return self.reply or self.text
@@ -523,14 +523,14 @@ class Composition:
         [{"text", "legend"}] with "on" the highlighted one (-1: none, an approval), Tab taking it;
         "column" (the rows keep the key's column from the start); "foot": [(key, verb)], then "tail"
         (free words); "replying" (you are typing a reply: the choices fade); "tile": "ai", "warn", or
-        "cd" (continue's toast); "status" with "busy"; "failed" (why); "nudge" (a key that does
+        "cd" (continue's); "status" with "busy"; "failed" (why); "nudge" (a key that does
         nothing here lit the Tab of the highlighted draft or choice). In continue, the panel is its
         suggestion, when there is one."""
         if self.live:
             ghost = self.ghost
             # Shown from its first word: the space it starts with is inserted, not drawn as an indent.
             return blank(tile="cd", body=shortened(ghost.lstrip(), PANEL_ROWS), foot=[("Tab", "insert"), ("Esc", "dismiss")]) \
-                if ghost.strip() else None
+                if ghost.strip() and not self.inside else None
         if not (self.text or self.question):
             return None
         if not (self.hints or self.waits_on_you()):
@@ -538,7 +538,7 @@ class Composition:
         shown = blank()
         question = self.question
         if self.sent:
-            # What the composition does not say (round 6): "You asked" only while a reply takes the
+            # What the composition does not say: "You asked" only while a reply takes the
             # instruction's place at the caret; your latest answer once you answered.
             shown["thread"] = ([{"label": "You asked", "body": self.text}] if self.reply else []) + (
                 [{"label": "You answered", "body": self.answers[-1]}] if self.answers else []) + (
@@ -656,7 +656,7 @@ class Composition:
     def light_tab(self):
         """A key that does nothing here: the highlighted row Tab would take lights its Tab (a draft,
         or a question's highlighted choice); True when one did. An approval with nothing highlighted
-        lights nothing: no choice is offered to a reflexive key (owner: as drafts do, 2026-10-25)."""
+        lights nothing: no choice is offered to a reflexive key (as drafts do)."""
         if self.reply.strip():
             return False
         if (self.question and (self.asks or self.selected) and not self.reading) or \
@@ -676,8 +676,7 @@ class Composition:
     def nudge(self):
         """A key that does nothing here (the summon or keeper key) was pressed on a draft or a
         question's highlighted choice, which only Tab takes: the highlighted row lights its Tab
-        key (round 5: a key that does nothing must say why; the footer's two or three keys need no
-        light, owner). It lasts while the panel shows what it showed then; any key that changes it
+        key (a key that does nothing must say why; the footer's two or three keys need no light). It lasts while the panel shows what it showed then; any key that changes it
         ends it."""
         return self.nudged is not None and self.nudged == self._showing()
 
@@ -859,7 +858,7 @@ class Composition:
         if not self.text or self.live:
             return ""
         if self.sent or self.question or self.working or self.converted or self.following:  # a failed rewrite leaves only your words
-            # Once the model is summoned the key is gated (owner): your instruction or a reply never
+            # Once the model is summoned the key is gated: your instruction or a reply never
             # lands in the app by a reflexive press; the row Tab would take lights its Tab.
             if not self.light_tab() and self.working and self.asked == "instruct" and not self.question:
                 self.nudged = self._pending()

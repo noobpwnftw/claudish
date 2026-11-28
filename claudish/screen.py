@@ -1,4 +1,4 @@
-"""What a terminal shows, read through the accessibility APIs screen readers use (G35).
+"""What a terminal shows, read through the accessibility APIs screen readers use.
 
 A terminal is not a text box: the input method protocols give nothing around the caret, and it
 publishes no MCP. Its accessible element does expose the visible screen (prompts, commands,
