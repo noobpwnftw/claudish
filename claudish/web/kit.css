@@ -6,13 +6,13 @@
    suggestion at least 3:1 on the page. */
 .kit{
   --k-font:system-ui,-apple-system,'Segoe UI',sans-serif;--k-size:15px;--k-small:12.5px;--k-line:1.4;
-  --k-surface:#fbfaf6;--k-text:#141413;--k-muted:#6b6a64;--k-ghost:#8c8a83;--k-sel-mix:7%;
+  --k-surface:#fbfaf6;--k-text:#141413;--k-muted:#6b6a64;--k-sel-mix:7%;
   --k-select:#d97757;--k-error:#b3261e;--k-border:#d6d3c8;--k-shadow:0 8px 24px rgba(20,20,19,.12),0 1px 3px rgba(20,20,19,.08);
   --k-radius:10px;--k-row-radius:6px;--k-pad:4px;--k-row-x:9px;--k-row-y:5px;--k-gap:10px;--k-backdrop:none;
   --k-min:240px;--k-max:440px;--k-cap-border:1px solid #8f8c84;--k-cap-pad:1px 5px;--k-cap-size:var(--k-small);
 }
 :root[data-theme="dark"] .kit,.kit.dark{
-  --k-surface:#262522;--k-text:#faf9f5;--k-muted:#b0aea5;--k-ghost:#8a887f;--k-sel-mix:11%;--k-error:#f2b8b5;
+  --k-surface:#262522;--k-text:#faf9f5;--k-muted:#b0aea5;--k-sel-mix:11%;--k-error:#f2b8b5;
   --k-border:#4d4a43;--k-shadow:0 10px 28px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.4);--k-cap-border:1px solid #87857e;
 }
 
@@ -20,7 +20,6 @@
    the platform's own: one plain underline (macOS cannot colour it; Wayland cannot style it at all).
    The suggestion is cd_AI's own text after the caret, in its UI font at the caret's height (only
    macOS reports the app's font), and only at the end of a line, so it never covers your text. */
-.k-ghost{color:var(--k-ghost);font-family:var(--k-font)}
 .k-comp{text-decoration:underline solid currentColor;text-decoration-thickness:1px;text-underline-offset:.2em}
 
 /* The panel next to the caret, one anatomy for every state: an optional header (a small label for
@@ -88,7 +87,6 @@ img.k-tile.ai{display:block}
   .k-row.on{background:Highlight;color:HighlightText;forced-color-adjust:none}
   .k-row.on .k-take,.k-row.on .k-legend{color:HighlightText}
   .k-row.on::before{background:HighlightText}
-  .k-ghost{color:GrayText}
   .k-cap{border-color:CanvasText}
   .k-cap.lit{background:CanvasText;color:Canvas;forced-color-adjust:none}
   .k-row.on .k-cap.lit{background:HighlightText;color:Highlight}

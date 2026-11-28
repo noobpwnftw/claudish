@@ -14,7 +14,7 @@ from InputMethodKit import IMKInputController
 from claudish.composition import ACCENTS, AROUND, LAG, MAX_COMPOSITION, TOAST_SECONDS, PAGE, Composition, ShiftTap, accented, typeable, window
 from claudish.client import Suggestions
 from claudish.screen import is_terminal
-from panel import Overlay, Panel, units  # cd_AI's own panel and suggestion overlay (G45)
+from panel import Panel, units  # cd_AI's own panel (G45)
 from layout import layout  # the keyboard layout's own dead keys
 
 TRACE = os.environ.get("CLAUDISH_TRACE")  # a file path: event kinds, never text, apps or titles
@@ -60,7 +60,7 @@ MODE_TOAST = False  # macOS says the new input mode at the caret itself; cd_AI's
 # One candidate panel for the server, as in Apple's sample: a panel per controller registers with
 # the server and is freed with its controller, and IMK later messaged the freed panel while
 # deactivating (a crash on macOS 26).
-PANEL = OVERLAY = TOAST = None  # one panel, overlay and toast for the server, shared by its controllers
+PANEL = TOAST = None  # one panel and toast for the server, shared by its controllers
 OWNER = [None]  # the controller last activated: only it draws or hides them (another's late deactivate or close must not)
 # The mode, as the menu bar shows it for every text box (one input source): a text box you come to
 # is in the mode you were in, as on Windows and IBus.
@@ -144,9 +144,9 @@ class ClaudishInputController(IMKInputController):
         self.took = None  # a held key's press cd_AI took (held())
         self.panel_at, self.panel_checked = None, 0.0  # where the panel was drawn, and when that was looked at
         self.active = False
-        global PANEL, OVERLAY, TOAST
+        global PANEL, TOAST
         if PANEL is None:
-            PANEL, OVERLAY, TOAST = Panel(), Overlay(), Panel(toast=True)
+            PANEL, TOAST = Panel(), Panel(toast=True)
         self.drawn = None  # the panel as last drawn (Composition.panel()), redrawn when it changes
         self.kept_menu = None  # the input menu, built once
         self.dead_state = 0  # UCKeyTranslate's dead-key state: an accent waiting for its letter
@@ -162,7 +162,6 @@ class ClaudishInputController(IMKInputController):
             # what it showed is not this box's.
             OWNER[0].hide_panel()
             TOAST.hide()
-            OVERLAY.hide()
         OWNER[0] = self
         self.state.follow_mode(LAST_MODE[0])
         self.shift.cancel()  # a Shift pressed elsewhere is not half a tap here (as Windows at a focus change)
@@ -239,7 +238,6 @@ class ClaudishInputController(IMKInputController):
         OWNER[0] = None
         self.hide_panel()
         TOAST.hide()  # a toast belongs to the text box it was shown at, which is gone
-        OVERLAY.hide()
 
     def stop(self):
         self.pause()
@@ -280,7 +278,7 @@ class ClaudishInputController(IMKInputController):
                 if client is not None:
                     self.changed(client)
                 return
-            if self.state.live:  # continue: the rest of the sentence, in grey after the caret
+            if self.state.live:  # continue: the rest of the sentence, in the panel
                 client = self.client()
                 if client is not None:
                     self.show_ghost(client)
@@ -379,11 +377,10 @@ class ClaudishInputController(IMKInputController):
 
     @objc.python_method
     def show_ghost(self, client):
-        """Continue's suggestion: cd_AI's own grey text right after the caret (docs/design/design.md).
-        Continue asks only at the end of a line (inside), so it never covers the app's text."""
-        ghost = self.state.ghost
-        if not ghost or self.state.inside:  # text after the caret on its line: nothing to cover it with
-            OVERLAY.hide()
+        """Continue's suggestion, in the panel at the caret (docs/design/design.md). Continue asks
+        only at the end of a line (inside)."""
+        if not self.state.ghost or self.state.inside:
+            self.hide_panel()
             return
         before = self.around_caret(client)[0] if client is not None else ""
         if before != getattr(self, "asked_before", before) and not self.state.caret_stayed(before):
@@ -392,20 +389,16 @@ class ClaudishInputController(IMKInputController):
             # Chromium's does) nor what continue typed (the app may have changed it: smart quotes,
             # autocorrect, a no-break space). Not for this spot.
             self.state.change("")  # and continue starts again from the app's text there
-            OVERLAY.hide()
+            self.hide_panel()
             return
         self.ghost_at = self.caret(client)
-        if not self.caret_known:  # the app gives no caret: nothing to put it after
+        if not self.caret_known:  # the app gives no caret: nothing to show it at
             self.state.dismiss()
-            OVERLAY.hide()
-            return
-        ghost = self.state.fit_ghost(OVERLAY.fits(self.ghost_at))  # what runs past the screen's edge: Tab never takes it
-        if not ghost:
-            OVERLAY.hide()
+            self.hide_panel()
             return
         self.ghost_checked = time.monotonic()
-        OVERLAY.show(self.ghost_at, ghost)
-        trace("ghost overlay", len(ghost))
+        self.show_panel(client)
+        trace("suggestion", len(self.state.ghost))
 
     @objc.python_method
     def check_ghost(self, now=False):
@@ -413,8 +406,10 @@ class ClaudishInputController(IMKInputController):
         scroll, the window moving): while the suggestion shows, look at the caret a few times a
         second, and when it moved (or the text box is gone) drop the suggestion: Tab must never
         take one you no longer see. now: at once (Tab is about to take it)."""
-        if not OVERLAY.visible():
-            if now and self.state.ghost:  # not on screen (hidden from elsewhere): Tab takes nothing
+        if not self.state.ghost:
+            return
+        if self.drawn is None or not PANEL.visible():
+            if now:  # not on screen (hidden from elsewhere): Tab takes nothing
                 self.state.dismiss()
             return
         if not now and time.monotonic() - self.ghost_checked < 0.25:
@@ -423,13 +418,13 @@ class ClaudishInputController(IMKInputController):
         client = self.client()
         if client is not None and self.caret(client) == self.ghost_at:
             return
-        OVERLAY.hide()
         self.state.dismiss()
-        trace("ghost dropped: the caret moved")
+        self.hide_panel()
+        trace("suggestion dropped: the caret moved")
 
     @objc.python_method
     def show_panel(self, client=None):
-        """The panel at the caret, as Composition.panel() describes it; nothing in continue."""
+        """The panel at the caret, as Composition.panel() describes it (in continue, its suggestion)."""
         spec = self.state.panel()
         client = client if client is not None else self.client()
         if not spec or client is None:
@@ -482,7 +477,7 @@ class ClaudishInputController(IMKInputController):
         the caret again, so the caret check does not take it for a click elsewhere."""
         if self.state.ghost and self.ghost_at is not None:
             self.ghost_at = self.caret(client)
-            OVERLAY.show(self.ghost_at, self.state.ghost)
+            self.show_panel(client)
 
     @objc.python_method
     def switch_mode(self, client, tell=True):
@@ -572,11 +567,9 @@ class ClaudishInputController(IMKInputController):
                                  after=after)
         elif self.worker is not None and (self.state.live or not self.state.text):  # typing went on: what was due is not
             self.worker.schedule(self.state.revision, "")
-        if self.state.live:  # the only thing shown is the suggestion, with the caret before it
-            self.hide_panel()
+        if self.state.live:  # the only thing shown is the suggestion
             self.show_ghost(client)
             return
-        OVERLAY.hide()
         self.mark(client)
         self.show_panel(client)  # what is waiting (drafts, a question) or the one short hint
 
@@ -695,8 +688,6 @@ class ClaudishInputController(IMKInputController):
             if self.worker is not None:
                 self.worker.schedule(self.state.revision, "")
             self.hide_panel()
-            if self.owns_shared():  # another box's suggestion is not this one's to drop
-                OVERLAY.hide()
             if client is not None:
                 unmark(client)
             return
@@ -769,7 +760,6 @@ class ClaudishInputController(IMKInputController):
                 self.finish(client)  # your words go in first, as on a focus change; no suggestion stays
                 self.state.dismiss()
             self.hide_panel()
-            OVERLAY.hide()
             TOAST.hide()
             return False
         if self.active and event.type() == NSEventTypeFlagsChanged:

@@ -520,12 +520,12 @@ index 41e3a33..a2bff25 100644
  }
 diff --git a/src/Panel.cpp b/src/Panel.cpp
 new file mode 100644
-index 0000000..3e91f0c
+index 0000000..1a24a99
 --- /dev/null
 +++ b/src/Panel.cpp
-@@ -0,0 +1,587 @@
+@@ -0,0 +1,513 @@
 +//
-+//    Claudish: the panel and the suggestion, painted with Direct2D and DirectWrite to the design
++//    Claudish: the panel, painted with Direct2D and DirectWrite to the design
 +//    lab's Windows 11 mock (claudish/web/design.html#windows; docs/design/design.md).
 +//
 +
@@ -534,8 +534,6 @@ index 0000000..3e91f0c
 +
 +#include <algorithm>
 +#include <cmath>
-+#include <climits>
-+#include <cwctype>
 +
 +#pragma comment(lib, "d2d1.lib")
 +#pragma comment(lib, "dwrite.lib")
@@ -1003,10 +1001,10 @@ index 0000000..3e91f0c
 +    releaseOne(target);
 +}
 +
-+// A premultiplied 32-bit bitmap, painted by draw(memory, area), then handed to the layered window:
-+// where it is (at nullptr) or at `at`.
++// A premultiplied 32-bit bitmap, painted by draw(memory, area), then handed to the layered window
++// where it is.
 +template <class Draw>
-+static void presentLayered(HWND hwnd, int width, int height, POINT* at, Draw draw) {
++static void presentLayered(HWND hwnd, int width, int height, Draw draw) {
 +    BITMAPINFO info = {};
 +    info.bmiHeader.biSize = sizeof(info.bmiHeader);
 +    info.bmiHeader.biWidth = width;
@@ -1023,7 +1021,7 @@ index 0000000..3e91f0c
 +    POINT origin = { 0, 0 };
 +    SIZE extent = { width, height };
 +    BLENDFUNCTION blend = { AC_SRC_OVER, 0, 255, AC_SRC_ALPHA };
-+    UpdateLayeredWindow(hwnd, screen, at, &extent, memory, &origin, 0, &blend, ULW_ALPHA);
++    UpdateLayeredWindow(hwnd, screen, nullptr, &extent, memory, &origin, 0, &blend, ULW_ALPHA);
 +    SelectObject(memory, old);
 +    DeleteObject(bitmap);
 +    DeleteDC(memory);
@@ -1035,88 +1033,16 @@ index 0000000..3e91f0c
 +        return;
 +    const int width = (int)(std::ceil(shadowSide_) * 2 + std::ceil(width_));
 +    const int height = (int)(std::ceil(shadowTop_) + std::ceil(height_) + std::ceil(shadowBottom_));
-+    presentLayered(hwnd, width, height, nullptr, [&](HDC memory, const RECT& area) { paint(memory, area, spin); });
-+}
-+
-+std::wstring GhostPainter::show(HWND hwnd, const std::wstring& whole, const RECT& caret) {
-+    if (!d2d && FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, &d2d)))
-+        return L"";
-+    if (!dwrite && FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
-+                                              reinterpret_cast<IUnknown**>(&dwrite))))
-+        return L"";
-+    // The UI font at the caret's height (the line is about 1.25 times the font's size).
-+    const float dpi = (float)windowDpi(hwnd);
-+    const float size = (std::max)(11.0f * dpi / 96.0f, (caret.bottom - caret.top) / 1.25f);
-+    IDWriteTextFormat* format = nullptr;
-+    dwrite->CreateTextFormat(uiFont(), nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL,
-+                             DWRITE_FONT_STRETCH_NORMAL, size, L"", &format);
-+    if (!format)
-+        return L"";
-+    // From the caret's own x (an empty selection's rectangle can be a character wide): the space
-+    // you typed is the only gap before the suggestion. Up to its monitor's edge: the whole words
-+    // that fit there, as composition.py's fit_ghost cuts (Tab takes what was drawn, reported back).
-+    const int left = caret.left + (int)std::lround(2 * dpi / 96.0f);
-+    MONITORINFO monitor = { sizeof(monitor) };
-+    POINT point = { left, caret.top };
-+    const LONG edge = GetMonitorInfoW(MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST), &monitor)
-+        ? monitor.rcWork.right : LONG_MAX;
-+    auto layoutOf = [&](const std::wstring& text, float* w, float* h) {
-+        IDWriteTextLayout* made = nullptr;
-+        dwrite->CreateTextLayout(text.c_str(), (UINT32)text.size(), format, 4000, 1000, &made);
-+        if (made)
-+            measure(made, w, h);
-+        return made;
-+    };
-+    std::wstring text = whole;
-+    float w = 0, h = 0;
-+    IDWriteTextLayout* layout = layoutOf(text, &w, &h);
-+    for (size_t at = text.size(); layout && left + (LONG)w + 2 > edge && at > 0; ) {
-+        // The next cut to the left: a space after a word.
-+        while (at > 0 && !iswspace(text[at - 1]))
-+            --at;
-+        while (at > 0 && iswspace(text[at - 1]))
-+            --at;
-+        releaseOne(layout);
-+        text = whole.substr(0, at);
-+        layout = at ? layoutOf(text, &w, &h) : nullptr;
-+    }
-+    if (!layout || text.empty()) {
-+        releaseOne(layout);
-+        releaseOne(format);
-+        ShowWindow(hwnd, SW_HIDE);
-+        return L"";
-+    }
-+    const int width = (std::max)(1, (int)w + 2), height = (std::max)(1, (int)h);
-+    POINT at = { left, caret.top + ((caret.bottom - caret.top) - height) / 2 };
-+    presentLayered(hwnd, width, height, &at, [&](HDC memory, const RECT& area) {
-+        D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
-+            D2D1_RENDER_TARGET_TYPE_DEFAULT, D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 96, 96);
-+        ID2D1DCRenderTarget* target = nullptr;
-+        if (SUCCEEDED(d2d->CreateDCRenderTarget(&props, &target)) && SUCCEEDED(target->BindDC(memory, &area))) {
-+            ID2D1SolidColorBrush* grey = nullptr;
-+            target->CreateSolidColorBrush(color(currentPalette().ghost), &grey);
-+            target->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);  // ClearType needs an opaque background
-+            target->BeginDraw();
-+            target->Clear(D2D1::ColorF(0, 0, 0, 0));
-+            target->DrawTextLayout(D2D1::Point2F(1, 0), layout, grey);
-+            target->EndDraw();
-+            grey->Release();
-+        }
-+        releaseOne(target);
-+    });
-+    SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
-+    releaseOne(layout);
-+    releaseOne(format);
-+    return text;
++    presentLayered(hwnd, width, height, [&](HDC memory, const RECT& area) { paint(memory, area, spin); });
 +}
 +
 +} // namespace Ime
 diff --git a/src/Panel.h b/src/Panel.h
 new file mode 100644
-index 0000000..902227b
+index 0000000..c0a117c
 --- /dev/null
 +++ b/src/Panel.h
-@@ -0,0 +1,172 @@
+@@ -0,0 +1,117 @@
 +//
 +//    Claudish: the panel next to the caret, as the design lab draws it (claudish/web/design.html,
 +//    Windows 11 skin; docs/design/design.md), painted with Direct2D and DirectWrite (GDI cannot
@@ -1231,70 +1157,15 @@ index 0000000..902227b
 +    IDWriteTextFormat* tile_ = nullptr;
 +};
 +
-+// Continue's suggestion: cd_AI's own grey text right after the caret, in the UI font at the
-+// caret's height, on a transparent layered window that never takes the mouse or the keyboard.
-+class GhostPainter {
-+public:
-+    // Paints text into a layered window placed at the caret rectangle's right end: the whole words
-+    // that fit before its monitor's edge. What it drew ("" when not one word fits: nothing shows).
-+    static std::wstring show(HWND hwnd, const std::wstring& text, const RECT& caret);
-+};
-+
-+// Its own window class, without a frame: text drawn after the caret, not a panel.
-+class GhostWindow {
-+public:
-+    explicit GhostWindow(HWND parent): parent_(parent) {
-+        static ATOM atom = 0;
-+        HINSTANCE instance = (HINSTANCE)GetModuleHandleW(nullptr);
-+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-+                           (LPCWSTR)&GhostWindow::proc, &instance);
-+        if (!atom) {
-+            WNDCLASSEXW wc = { sizeof(wc) };
-+            wc.lpfnWndProc = GhostWindow::proc;
-+            wc.hInstance = instance;
-+            wc.lpszClassName = L"ClaudishGhost";
-+            atom = RegisterClassExW(&wc);
-+        }
-+        hwnd_ = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
-+                                L"ClaudishGhost", L"", WS_POPUP, 0, 0, 1, 1, parent, nullptr, instance, nullptr);
-+    }
-+    ~GhostWindow() {
-+        if (hwnd_ && IsWindow(hwnd_))
-+            DestroyWindow(hwnd_);
-+    }
-+    // Usable for this owner: the window is there (Windows destroys an owned popup with its owner).
-+    bool alive(HWND parent) const {
-+        return hwnd_ && IsWindow(hwnd_) && parent_ == parent;
-+    }
-+    std::wstring show(const std::wstring& text, const RECT& caret) {
-+        return hwnd_ ? GhostPainter::show(hwnd_, text, caret) : std::wstring();
-+    }
-+    void hide() {
-+        if (hwnd_)
-+            ShowWindow(hwnd_, SW_HIDE);
-+    }
-+
-+private:
-+    static LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
-+        if (msg == WM_MOUSEACTIVATE)
-+            return MA_NOACTIVATE;
-+        if (msg == WM_NCHITTEST)
-+            return HTTRANSPARENT;  // the mouse goes to the app underneath
-+        return DefWindowProcW(hwnd, msg, wp, lp);
-+    }
-+    HWND hwnd_ = nullptr;
-+    HWND parent_ = nullptr;
-+};
-+
 +} // namespace Ime
 +
 +#endif
 diff --git a/src/Style.h b/src/Style.h
 new file mode 100644
-index 0000000..7ab0140
+index 0000000..391efb4
 --- /dev/null
 +++ b/src/Style.h
-@@ -0,0 +1,109 @@
+@@ -0,0 +1,108 @@
 +//
 +//    Claudish: the look of the candidate and message windows, after Windows 11's own popups
 +//    (a rounded corner, the system shadow, the app theme's colours). Header-only, LGPL like
@@ -1315,7 +1186,6 @@ index 0000000..7ab0140
 +    COLORREF surface;
 +    COLORREF text;
 +    COLORREF muted;      // numbers, labels, the footer's words (4.5:1 or more on the surface)
-+    COLORREF ghost;      // continue's suggestion (3:1 or more)
 +    COLORREF selection;  // the highlighted row's neutral fill
 +    COLORREF accent;     // its bar: the system accent
 +    COLORREF error;
@@ -1359,14 +1229,14 @@ index 0000000..7ab0140
 +    const COLORREF tile = RGB(217, 119, 87);
 +    if (highContrast()) {
 +        COLORREF window = GetSysColor(COLOR_WINDOW), text = GetSysColor(COLOR_WINDOWTEXT);
-+        return { window, text, text, GetSysColor(COLOR_GRAYTEXT), GetSysColor(COLOR_HIGHLIGHT),
++        return { window, text, text, GetSysColor(COLOR_HIGHLIGHT),
 +                 GetSysColor(COLOR_HIGHLIGHTTEXT), text, text, tile, true };
 +    }
 +    if (appsUseDarkTheme())
-+        return { RGB(44, 44, 44), RGB(255, 255, 255), RGB(197, 197, 197), RGB(139, 139, 139),
++        return { RGB(44, 44, 44), RGB(255, 255, 255), RGB(197, 197, 197),
 +                 mix(RGB(44, 44, 44), RGB(255, 255, 255), 11), systemAccent(true), RGB(255, 153, 164),
 +                 RGB(143, 143, 143), tile, false };  // keycap borders 3:1 or more (round 5)
-+    return { RGB(249, 249, 249), RGB(26, 26, 26), RGB(92, 92, 92), RGB(134, 134, 134),
++    return { RGB(249, 249, 249), RGB(26, 26, 26), RGB(92, 92, 92),
 +             mix(RGB(249, 249, 249), RGB(26, 26, 26), 7), systemAccent(false), RGB(196, 43, 28),
 +             RGB(138, 138, 138), tile, false };
 +}
@@ -1405,7 +1275,7 @@ index 0000000..7ab0140
 +
 +#endif
 diff --git a/src/TextService.cpp b/src/TextService.cpp
-index ea37cdc..950bf26 100644
+index ea37cdc..40ae15a 100644
 --- a/src/TextService.cpp
 +++ b/src/TextService.cpp
 @@ -24,6 +24,7 @@
@@ -1714,8 +1584,8 @@ index ea37cdc..950bf26 100644
 +    return true;
 +}
 +
-+// Claudish: the caret's rectangle with or without a composition (continue's suggestion is drawn
-+// after the caret while nothing is composed; selectionRect answers only while composing). An app
++// Claudish: the caret's rectangle with or without a composition (a panel goes under the caret while
++// nothing is composed; selectionRect answers only while composing). An app
 +// that has no layout yet (TF_E_NOLAYOUT), none at all, or all zeros: the system caret, else none.
 +bool TextService::caretRect(EditSession* session, RECT* rect) const {
 +    bool ret = false;

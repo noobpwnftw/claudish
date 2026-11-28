@@ -108,17 +108,19 @@ class SummonKeyTests(unittest.TestCase):
         self.assertTrue(state.move(1) and state.move(-1))
         self.assertEqual((state.highlight, state.tab()), (0, "accept"))
 
-    def test_a_suggestion_is_cut_to_the_words_drawn(self):
-        """macOS drew continue's suggestion past the screen's edge, and Tab inserted all of it."""
+    def test_a_suggestion_is_the_panel_in_continue(self):
+        """Drawn after the caret, a long suggestion ran past the app's window (macOS, 2026-11-28):
+        it shows in the panel, which wraps, and Tab takes it whole."""
         state = Composition()
         state.mode = "continue"
         state.change("We are")
+        self.assertIsNone(state.panel())  # nothing offered: no panel
         state.candidate = "We are moving the launch to Friday."
-        self.assertEqual(state.fit_ghost(lambda text: len(text) <= 18), " moving the launch")
-        self.assertEqual((state.ghost, state.take_ghost()), (" moving the launch", " moving the launch"))
-        state.change("Fine")
-        state.candidate = "Fine, thanks."
-        self.assertEqual((state.fit_ghost(lambda text: False), state.ghost), ("", ""))  # not one word: none
+        shown = state.panel()
+        self.assertEqual((shown["tile"], shown["body"], shown["foot"]),
+                         ("cd", " moving the launch to Friday.", [("Tab", "insert"), ("Esc", "dismiss")]))
+        self.assertEqual(state.take_ghost(), " moving the launch to Friday.")
+        self.assertIsNone(state.panel())  # taken: nothing more until you type again
 
     def test_a_preview_is_never_cut_inside_an_emoji(self):
         from claudish.composition import shortened
@@ -806,7 +808,7 @@ class ModeFeelTests(unittest.TestCase):
         """Composition.panel() is what every adapter draws (docs/design/design.md): one header,
         rows with the highlighted one, one footer of keys with their verbs."""
         state = Composition()
-        self.assertIsNone(state.panel())  # continue: no panel; the suggestion speaks for itself
+        self.assertIsNone(state.panel())  # continue with nothing offered: no panel
         state.mode = "compose"
         state.change("say hi")
         # What each Enter does shows from the first key: Enter must not surprise.

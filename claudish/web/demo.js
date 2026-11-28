@@ -6,7 +6,7 @@
 const $ = (id) => document.getElementById(id);
 const sink = $("input");
 // Rendered by moving these nodes around the text; held here so they are never lost from a render.
-const PREEDIT = $("preedit"), CARET = $("caret"), GHOST = $("ghost"), PLACEHOLDER = $("placeholder");
+const PREEDIT = $("preedit"), CARET = $("caret"), PLACEHOLDER = $("placeholder");
 const MAX = 512;
 const HINTS = {
   continue: "Type as usual. Pause after a word: the rest of the sentence waits in grey; Tab takes it. Tap Shift to compose.",
@@ -89,7 +89,7 @@ const ghost = () => live() && !selected() && state.candidate.length > state.text
   && state.candidate.startsWith(state.text) ? state.candidate.slice(state.text.length) : "";
 function automatic() {
   // Only continue asks on a pause, at a word boundary (not at the start of an empty line), and only
-  // at the end of a line: in the middle of text a suggestion would cover what follows. Rewrite asks
+  // at the end of a line: in the middle of text the rest of a sentence would run into what follows. Rewrite asks
   // on Tab and instruct on Shift+Enter: nothing is sent while you type.
   const inside = Boolean(doc.text[doc.caret]) && doc.text[doc.caret] !== "\n";
   return live() && !inside && Boolean(state.text) && !/[\p{L}\p{N}\n]$/u.test(state.text);
@@ -178,16 +178,17 @@ async function ask(revision) {
 }
 
 // What the panel shows: the same description as claudish/composition.py's panel(), so the demo
-// looks as the input methods do. null: nothing (continue's suggestion speaks for itself).
+// looks as the input methods do. null: nothing. In continue, the panel is its suggestion.
 // Enter on a draft lights its row's Tab, the key that takes it, until a key changes the panel.
 const showing = () => JSON.stringify([state.text, state.reply, state.highlight, state.candidate]);
 const pending = () => JSON.stringify(["pending", state.text, state.reply]);  // a nudge while the drafts come
 const nudge = () => state.nudged !== null && state.nudged === showing();
 
 function panel() {
-  if (live() || !state.text) return null;
   const shown = {thread: [], label: null, body: null, code: false, rows: [], on: -1, foot: [], tail: null, tile: "ai",
                  status: null, busy: false, failed: null, replying: false};
+  if (live()) return ghost() ? {...shown, tile: "cd", body: ghost(), foot: [["Tab", "insert"], ["Esc", "dismiss"]]} : null;
+  if (!state.text) return null;
   // Once the composition no longer shows your instruction (you type a reply), the panel says it.
   if (sent() && state.reply) shown.thread = [{label: "You asked", body: state.text}];
   const typing = sent() && state.reply ? {replying: true, tail: null, foot: [["Shift+Enter", "ask"], ["Esc", "cancel"]]} : {};
@@ -459,17 +460,16 @@ function render() {
   const page = $("page");
   page.dataset.text = doc.text;
   const [start, end] = selection();
-  const preedit = PREEDIT, caret = CARET, suggestion = GHOST;
+  const preedit = PREEDIT, caret = CARET;
   preedit.textContent = composing() ? shown() : "";
-  suggestion.textContent = ghost();
   const nodes = [];
   if (selected()) {
-    const atCaret = [preedit, caret, suggestion];  // empty while a selection shows, but kept in the page
+    const atCaret = [preedit, caret];  // empty while a selection shows, but kept in the page
     nodes.push(segment(doc.text.slice(0, start), 0), ...(doc.caret === start ? atCaret : []),
                segment(doc.text.slice(start, end), start, "selected"), ...(doc.caret === end ? atCaret : []),
                segment(doc.text.slice(end), end));
   } else {
-    nodes.push(segment(doc.text.slice(0, doc.caret), 0), preedit, caret, suggestion,
+    nodes.push(segment(doc.text.slice(0, doc.caret), 0), preedit, caret,
                segment(doc.text.slice(doc.caret), doc.caret));
   }
   page.replaceChildren(...nodes, PLACEHOLDER);
@@ -627,7 +627,7 @@ function offsetAt(x, y) {
   }
   const seg = node && (node.nodeType === 3 ? node.parentElement : node)?.closest?.(".seg");
   if (seg) return Number(seg.dataset.start) + Math.min(offset, seg.textContent.length);
-  if (node && node.closest?.(".preedit, .caret, .ghost")) return doc.caret;
+  if (node && node.closest?.(".preedit, .caret")) return doc.caret;
   return doc.text.length;  // below or beside the text: the end
 }
 let dragging = false;

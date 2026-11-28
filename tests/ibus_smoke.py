@@ -109,20 +109,17 @@ try:
     engine.composition.offer(engine.composition.revision, engine.composition.text + " Hello—truly.")
     assert engine.composition.ghost == " Hello—truly."
     assert engine.do_process_key_event(IBus.KEY_Tab, 0, 0) and commits[-1] == " Hello—truly."
-    # The GNOME extension drew only the whole words that fit before its monitor's edge (Fit on the
-    # bus, to the focused engine): Tab takes those; not one word drawn, and Tab is the app's.
-    fits, kept = [], module.screen().on_fit
-    module.screen().on_fit = lambda *drawn: fits.append(drawn)
-    module.screen().call(None, None, None, None, "Fit", GLib.Variant("(ss)", (" A b.", " A")),
-                         type("Invocation", (), {"return_value": lambda self, value: None})())
-    assert fits == [(" A b.", " A")], fits
-    module.screen().on_fit = kept
+    # The suggestion is the panel (a long one ran past the window as text after the caret): IBus's
+    # popup line without the extension, never the preedit (the app's text); Tab takes it whole.
+    shown, marked = [], []
+    real_aux, real_preedit = engine.update_auxiliary_text, engine.update_preedit_text_with_mode
+    engine.update_auxiliary_text = lambda text, visible: shown.append((text.get_text(), visible))
+    engine.update_preedit_text_with_mode = lambda text, *rest: marked.append(text.get_text())
     engine.composition.offer(engine.composition.revision, engine.composition.text + " One two three.")
-    engine.fitted(" One two three.", " One two")
-    assert engine.do_process_key_event(IBus.KEY_Tab, 0, 0) and commits[-1] == " One two", commits[-1:]
-    engine.composition.offer(engine.composition.revision, engine.composition.text + " Gone.")
-    engine.fitted(" Gone.", "")
-    assert not engine.composition.ghost and not engine.do_process_key_event(IBus.KEY_Tab, 0, 0)
+    engine.render()
+    engine.update_auxiliary_text, engine.update_preedit_text_with_mode = real_aux, real_preedit
+    assert shown[-1] == (" One two three. · Tab insert · Esc dismiss", True) and marked[-1] == "", (shown, marked)
+    assert engine.do_process_key_event(IBus.KEY_Tab, 0, 0) and commits[-1] == " One two three.", commits[-1:]
     # A click elsewhere sends no key (a GTK 3 app resets nothing when keys went straight in): Tab
     # never takes a suggestion asked for another place.
     engine.composition.offer(engine.composition.revision, engine.composition.text + " Moved.")
@@ -335,7 +332,7 @@ try:
         assert not engine.do_process_key_event(ord("a"), 0, IBus.ModifierType.CONTROL_MASK)
     assert commits[-1] != "fix it" and engine.composition.held is not None and not engine.composition.text  # held, not typed in
     # You stay in the box: its pill says what waits at once (no coming back would show it).
-    assert pills and ((pills[-1] + (None,) * 3)[2] or {}).get("status") == "working on what you asked", pills[-1:]
+    assert pills and ((pills[-1] + (None,) * 2)[1] or {}).get("status") == "working on what you asked", pills[-1:]
     # Shift+Esc brings it back without asking again: its request is still running.
     # (Counted at schedule: the worker's thread takes pending requests at any moment.)
     scheduled, schedule = [], engine.suggestions.schedule

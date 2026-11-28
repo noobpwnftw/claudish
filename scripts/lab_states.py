@@ -103,6 +103,9 @@ def states():
     yield "mode-compose", state.toast()
     state.mode = "continue"
     yield "mode-continue", state.toast()
+    state.change("Thanks for the review — I'll ")
+    state.candidate = state.text + "send the revised draft by Friday."
+    yield "continue", state.panel()
 
 
 def render():

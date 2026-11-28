@@ -15,7 +15,6 @@ import * as IBusManager from 'resource:///org/gnome/shell/misc/ibusManager.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const GAP = 6;  // between the caret's line and the panel
-const CARET_GAP = 5;  // between the caret and the suggestion
 
 // A tile or a mark: its glyph centred in a fixed square (a sized label keeps its text top-left).
 function mark(text, styleClass) {
@@ -67,10 +66,8 @@ export default class CdAiExtension extends Extension {
     enable() {
         this._cursor = null;  // nothing is placed until IBus says where the caret is (after a lock, say)
         this._panel = column({style_class: 'cd-panel', visible: false});
-        this._ghost = new St.Label({style_class: 'cd-ghost', visible: false});
-        this._ghost.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;  // cut to the words that fit (_place)
         this._toast = column({style_class: 'cd-panel', visible: false});
-        for (const actor of [this._panel, this._ghost, this._toast]) {
+        for (const actor of [this._panel, this._toast]) {
             try {
                 Main.layoutManager.addTopChrome(actor, {affectsInputRegion: false});
             } catch (e) {
@@ -179,11 +176,11 @@ export default class CdAiExtension extends Extension {
         this._unwatchPanelService();
         if (this._toastTimeout)
             GLib.source_remove(this._toastTimeout);
-        for (const actor of [this._panel, this._ghost, this._toast]) {
+        for (const actor of [this._panel, this._toast]) {
             Main.layoutManager.removeChrome(actor);
             actor.destroy();
         }
-        this._panel = this._ghost = this._toast = this._ibus = this._toastTimeout = null;
+        this._panel = this._toast = this._ibus = this._toastTimeout = null;
     }
 
     // The focused window's frame: moved (a drag, a snap, maximized), the caret it reported moved with
@@ -214,14 +211,6 @@ export default class CdAiExtension extends Extension {
         this._fill(this._panel, screen.panel);
         if (screen.toast === false || (screen.panel && !screen.toast))
             this._toast.visible = false;  // a key or a panel ends a toast: it was said where the caret was
-        this._ghost.visible = Boolean(screen.ghost);
-        if (screen.ghost) {
-            // cd_AI's own grey text, in the UI font at the caret's height.
-            this._ghost.text = this._published = screen.ghost;
-            // The caret's height is in the stage's pixels; St scales a stylesheet's px again.
-            const height = this._cursor ? this._cursor.height : 0;
-            this._ghost.style = `font-size: ${Math.max(11, Math.round(height / 1.25 / scale()))}px;`;
-        }
         if (screen.toast) {
             this._fill(this._toast, screen.toast);
             if (this._toastTimeout)
@@ -329,14 +318,14 @@ export default class CdAiExtension extends Extension {
     }
 
     // Under the line, the content starting at the IBus cursor (where the composition starts while
-    // something is composed, else the caret); the suggestion right after the caret. Clamped.
+    // something is composed, else the caret). Clamped.
     _place() {
         if (!this._cursor) {  // not reported yet, or its window moved: shown again at the next report
-            for (const actor of [this._panel, this._toast, this._ghost])
+            for (const actor of [this._panel, this._toast])
                 actor.opacity = 0;
             return;
         }
-        for (const actor of [this._panel, this._toast, this._ghost])
+        for (const actor of [this._panel, this._toast])
             actor.opacity = 255;
         const {x, y, width, height} = this._cursor;
         // The monitor with the caret, not the one the panel was last on.
@@ -383,29 +372,6 @@ export default class CdAiExtension extends Extension {
                 top = Math.round(y - tall - GAP * s);
             top = Math.max(area.y + 4 * s, Math.min(top, area.y + area.height - tall - 4 * s));  // on its monitor
             box.set_position(left, top);
-        }
-        if (this._ghost.visible) {
-            const [, tall] = this._ghost.get_preferred_height(-1);
-            // Just past the caret's line (the reported x is a few pixels left of the drawn caret):
-            // the suggestion never covers the space you typed.
-            // On the caret's monitor: the whole words that fit before its edge, and the engine is
-            // told, so Tab takes what you see (as macOS's fit_ghost; nothing when not one word fits).
-            this._ghost.set_width(-1);  // its own width, not the last suggestion's
-            const gap = CARET_GAP * scale();
-            const left = Math.round(x + Math.max(width, 2) + gap);
-            const room = area.x + area.width - left;
-            const published = this._published || '';
-            let drawn = published;
-            this._ghost.text = drawn;
-            while (drawn && this._ghost.get_preferred_width(-1)[1] > room) {
-                drawn = drawn.replace(/\S+\s*$/, '').replace(/\s+$/, '');  // the last word off
-                this._ghost.text = drawn;
-            }
-            if (drawn !== published)
-                Gio.DBus.session.call('io.claudish.Screen', '/io/claudish/Screen', 'io.claudish.Screen', 'Fit',
-                    new GLib.Variant('(ss)', [published, drawn]), null, Gio.DBusCallFlags.NO_AUTO_START, -1, null, null);
-            this._ghost.visible = Boolean(drawn.trim());
-            this._ghost.set_position(left, Math.round(y + (height - tall) / 2));
         }
     }
 }

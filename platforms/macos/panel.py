@@ -402,48 +402,5 @@ class Panel:
         if self.window is not None:
             self.window.orderOut_(None)
 
-
-class Overlay:
-    """Continue's suggestion: cd_AI's own grey text right after the caret, in the system font at
-    the caret's height (docs/design/design.md), never typed."""
-
-    def __init__(self):
-        self.window = None
-
-    def fits(self, rect):
-        """fits(text): whether text, drawn after the caret, ends on its screen."""
-        (cx, cy), (cw, ch) = rect
-        frame = caret_screen(cx, cy)
-        return lambda text: self.measure(text, ch).width <= frame.origin.x + frame.size.width - (cx + cw)
-
-    def measure(self, text, height):
-        self.ready()
-        self.field.setStringValue_(text)
-        self.field.setFont_(NSFont.systemFontOfSize_(max(11.0, round(height / 1.25))))
-        return self.field.fittingSize()
-
-    def ready(self):
-        if self.window is None:
-            self.window = NSPanel.alloc().initWithContentRect_styleMask_backing_defer_(
-                NSMakeRect(0, 0, 10, 10), BORDERLESS | NONACTIVATING, NSBackingStoreBuffered, False)
-            self.window.setLevel_(POPUP_LEVEL)
-            self.window.setOpaque_(False)
-            self.window.setBackgroundColor_(NSColor.clearColor())
-            self.window.setIgnoresMouseEvents_(True)
-            self.window.setHasShadow_(False)
-            self.field = NSTextField.labelWithString_("")
-            self.window.setContentView_(self.field)
-
-    def show(self, rect, text):
-        (cx, cy), (cw, ch) = rect
-        size = self.measure(text, ch)
-        self.field.setTextColor_(NSColor.systemGrayColor())  # the lab's --k-ghost (#8e8e93): 3:1 on white
-        self.window.setFrame_display_(NSMakeRect(cx + cw, cy + (ch - size.height) / 2, size.width, size.height), True)
-        self.window.orderFrontRegardless()
-
-    def hide(self):
-        if self.window is not None:
-            self.window.orderOut_(None)
-
     def visible(self):
         return self.window is not None and bool(self.window.isVisible())

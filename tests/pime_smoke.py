@@ -112,7 +112,7 @@ def main():
             service.state.mode = "continue"
             for _ in range(2):  # TSF's test, then the key itself: the same answer, and the suggestion goes
                 reply = key(0x08, method="filterKeyDown")
-                assert reply["return"] is False and reply.get("ghost") == "" and service.state.text == "", reply
+                assert reply["return"] is False and reply.get("showCandidates") is False and service.state.text == "", reply
             assert key(9, method="filterKeyDown")["return"] is False  # nothing offered: Tab is the app's
             shift_tap()  # compose: what you type is held
             assert service.state.mode == "compose"
@@ -258,9 +258,11 @@ def main():
             typed_live("!", "say hi!")
             assert worker_class.return_value.schedule.call_args.args[2] == "continue"  # a word boundary asks
             assert key(9, method="filterKeyDown", textBefore="say hi!")["return"] is False  # no suggestion: Tab is the app's
-            # The suggestion shows when it comes (the timer): cd_AI's own grey text after the caret; no panel.
+            # The suggestion shows when it comes (the timer): in the panel (a long one ran past the
+            # window as text after the caret), nothing composed.
             reply = arrives("say hi! Hello—truly.", "say hi!")
-            assert reply.get("ghost", "").strip() == "Hello—truly." and reply.get("panel") is None, reply
+            assert (reply["panel"]["body"].strip(), reply["showCandidates"], reply.get("compositionString")) == \
+                ("Hello—truly.", True, ""), reply
             assert key(9, method="filterKeyUp")["return"] is False  # not a printable key: the app's
             assert key(9, method="filterKeyDown", textBefore="say hi!")["return"] is True  # a drawn suggestion makes Tab ours
             assert key(9, textBefore="say hi!")["commitString"] == " Hello—truly."
@@ -269,12 +271,12 @@ def main():
             arrives(service.state.text + " Again.", "say hi! Hello—truly.!")
             assert service.state.ghost.strip() == "Again.", service.state.ghost
             assert key(9, method="filterKeyDown", textBefore="Total: ")["return"] is False and not service.state.ghost
-            # The next key hides a drawn suggestion at once (it was drawn where the caret was), and Tab
+            # The next key hides a shown suggestion at once (it was for where the caret was), and Tab
             # is the app's until the app's text is read again.
             typed_live("!", "Total: !")
             arrives(service.state.text + " Shown.", "Total: !")
             reply = key(ord("A"), ord("a"), "filterKeyDown")
-            assert reply["return"] is False and reply.get("ghost") == "" and reply.get("timer") == 30, reply
+            assert reply["return"] is False and reply.get("showCandidates") is False and reply.get("timer") == 30, reply
             assert key(9, method="filterKeyDown", textBefore="Total: !a")["return"] is False
             service.handleRequest({"method": "onTimer", "seqNum": 1, "textBefore": "Total: !a", "textAfter": ""})
             assert service.state.text == "Total: !a" and not service.state.ghost, service.state.text
@@ -283,15 +285,6 @@ def main():
             worker_class.return_value.poll.return_value = (service.state.revision, {"text": service.state.text + " Unseen."})
             assert key(9, method="filterKeyDown", textBefore="Total: !a!")["return"] is False
             worker_class.return_value.poll.return_value = None
-            # Cut at the monitor's edge (PIME's ghostShown: the whole words it drew): Tab takes only
-            # those; none drawn (an app PIME cannot draw in): Tab is the app's.
-            typed_live("!", "Edge!")
-            arrives(service.state.text + " One two three.", "Edge!")
-            assert key(9, method="filterKeyDown", textBefore="Edge!", ghostShown=" One two")["return"] is True
-            assert key(9, textBefore="Edge!")["commitString"] == " One two", service.state.ghost
-            typed_live("!", "Edge! One two!")
-            arrives(service.state.text + " Gone.", "Edge! One two!")
-            assert key(9, method="filterKeyDown", textBefore="Edge! One two!", ghostShown="")["return"] is False
             # A key-up whose key-down went to the app (Ctrl let go first) stays the app's.
             assert key(ord("C"), ord("c"), "filterKeyUp")["return"] is False
             shift_tap()  # compose, starting empty: the words are in the app already

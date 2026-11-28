@@ -112,37 +112,24 @@ class Panel:
     """cd_AI's panel (platforms/macos/panel.py): records what it shows."""
 
     def __init__(self, toast=False):
-        self.visible, self.spec, self.pick, self.rect = False, None, None, None
+        self.shown, self.spec, self.pick, self.rect = False, None, None, None
 
     def show(self, rect, spec, pick=None):
-        self.visible, self.spec, self.pick, self.rect = True, spec, pick, rect
+        self.shown, self.spec, self.pick, self.rect = True, spec, pick, rect
 
     def hide(self):
-        self.visible, self.spec = False, None
+        self.shown, self.spec = False, None
+
+    def visible(self):
+        return self.shown
+
+    @property
+    def body(self):
+        return self.spec["body"] if self.spec else ""
 
     @property
     def rows(self):
         return [row["text"] for row in self.spec["rows"]] if self.spec else []
-
-
-class Overlay:
-    """The suggestion overlay: records the text it draws after the caret."""
-
-    def __init__(self):
-        self.text = ""
-        self.room = 1000  # characters to the screen's edge
-
-    def fits(self, rect):
-        return lambda text: len(text) <= self.room
-
-    def show(self, rect, text):
-        self.text = text
-
-    def hide(self):
-        self.text = ""
-
-    def visible(self):
-        return bool(self.text)
 
 
 class Timer:
@@ -214,7 +201,7 @@ def load_adapter():
     imk.IMKInputController = BaseController
     imk.kIMKLocateCandidatesBelowHint = 2
     panel = types.ModuleType("panel")
-    panel.Panel, panel.Overlay = Panel, Overlay
+    panel.Panel = Panel
     panel.units = lambda text: len(text.encode("utf-16-le")) // 2
     layout = types.ModuleType("layout")
     layout.layout = lambda: Layout()
@@ -509,12 +496,12 @@ class MacOSAdapterTests(unittest.TestCase):
         other = self.new_controller(Client())
         other.activateServer_(None)
         self.controller.activateServer_(None)  # back here: this one draws now
-        self.module.OVERLAY.show(None, "world.")
+        self.module.PANEL.show(None, {"body": "world.", "rows": []})
         other.deactivateServer_(None)  # a late deactivate, or a window closing in the background
         other.inputControllerWillClose()
-        self.assertTrue(self.module.OVERLAY.visible())  # not hidden by the other text box's controller
+        self.assertTrue(self.module.PANEL.visible())  # not hidden by the other text box's controller
         self.assertTrue(self.controller.worker.watching)
-        self.module.OVERLAY.hide()  # hidden from elsewhere: Tab takes no suggestion you do not see
+        self.module.PANEL.hide()  # hidden from elsewhere: Tab takes no suggestion you do not see
         state = self.controller.state
         state.mode, state.text, state.candidate = "continue", "Hello, ", "Hello, world."
         self.assertEqual(state.ghost, "world.")
@@ -534,7 +521,7 @@ class MacOSAdapterTests(unittest.TestCase):
         other.poll()  # its timer still runs: it must not cover this box's panel with its own
         self.assertIs(self.module.PANEL.spec, drawn)
         other.deactivateServer_(None)  # nor hide it
-        self.assertTrue(self.module.PANEL.visible)
+        self.assertTrue(self.module.PANEL.visible())
         self.assertIs(self.module.PANEL.spec, drawn)
         other.inputControllerWillClose()
 
@@ -580,10 +567,10 @@ class MacOSAdapterTests(unittest.TestCase):
     def test_the_mode_is_an_input_mode_shown_by_macos(self):
         selected = []
         self.client.selectInputMode_ = selected.append
-        self.module.TOAST.visible = False
+        self.module.TOAST.shown = False
         self.shift_tap()  # continue: macOS shows its icon and says the switch, no toast of cd_AI's
         self.assertEqual(selected, ["org.claudish.inputmethod.Claudish.Continue"])
-        self.assertFalse(self.module.TOAST.visible)
+        self.assertFalse(self.module.TOAST.visible())
         self.controller.client = lambda: self.client
         tag = int.from_bytes(b"imim", "big")
         self.controller.setValue_forTag_client_("org.claudish.inputmethod.Claudish.English", tag, self.client)
@@ -655,7 +642,7 @@ class MacOSAdapterTests(unittest.TestCase):
         self.assertEqual((state.mode, self.client.marked, self.client.commits), ("continue", "", []))
         self.shift_tap()  # back in compose: the pill says what waits
         self.assertEqual(state.mode, "compose")
-        self.assertTrue(self.module.TOAST.visible)
+        self.assertTrue(self.module.TOAST.visible())
         self.assertEqual(self.module.TOAST.spec["status"], "the model asks")
         self.assertEqual(state.restore(), "draft 3 versions of hi")  # Shift+Esc brings it back
         self.assertTrue(state.question)
@@ -805,7 +792,7 @@ class MacOSAdapterTests(unittest.TestCase):
             for char in "hunter2":
                 self.assertFalse(self.key(0, char))  # straight in: the app types it
             self.assertFalse(self.key(53, "\x1b"))
-        self.assertEqual((self.controller.state.text, self.client.marked, self.module.PANEL.visible), ("", "", False))
+        self.assertEqual((self.controller.state.text, self.client.marked, self.module.PANEL.visible()), ("", "", False))
 
     def test_a_suggestion_asked_for_before_a_click_is_not_shown_where_the_caret_went(self):
         client = TextClient("First line.\nSecond line here.")
@@ -840,7 +827,7 @@ class MacOSAdapterTests(unittest.TestCase):
             fresh.changed(client)  # the next look, as the key's own does
             fresh.worker.result = (fresh.state.revision, {"text": fresh.state.text + "results are in."})
             fresh.poll()
-            self.assertEqual(self.module.OVERLAY.text, "results are in.")  # the caret did not move: shown
+            self.assertEqual(self.module.PANEL.body, "results are in.")  # the caret did not move: shown
         finally:
             fresh.inputControllerWillClose()
 
@@ -892,23 +879,6 @@ class MacOSAdapterTests(unittest.TestCase):
         self.assertTrue(self.key(14, "´", option))  # alone, then a click
         self.controller.commitComposition_(None)
         self.assertEqual(self.client.commits[-1], "´")
-
-    def test_a_suggestion_past_the_screen_edge_is_cut_to_what_shows(self):
-        """A text box at the screen's right edge: the suggestion ran past it, and Tab took all of it."""
-        client = TextClient("Note:")
-        fresh = self.new_controller(client)
-        fresh.activateServer_(None)
-        self.module.OVERLAY.room = 12
-        try:
-            fresh.state.mode = "continue"
-            fresh.handleEvent_client_(types.SimpleNamespace(type=lambda: 10, keyCode=lambda: 49, modifierFlags=lambda: 0,
-                                                            characters=lambda: " "), client)
-            fresh.worker.result = (fresh.state.revision, {"text": fresh.state.text + "the results are in."})
-            fresh.poll()
-            self.assertEqual((self.module.OVERLAY.text, fresh.state.ghost), ("the results", "the results"))
-        finally:
-            self.module.OVERLAY.room = 1000
-            fresh.inputControllerWillClose()
 
     def test_a_shortcut_in_continue_leaves_a_selected_word_alone(self):
         client = TextClient("keep this word")
@@ -1002,21 +972,21 @@ class MacOSAdapterTests(unittest.TestCase):
             fresh.state.change("Thanks for the review ")
             fresh.state.offer(fresh.state.revision, "Thanks for the review on the parser.")
             fresh.changed(client)
-            # Nothing follows on the line: our overlay draws it grey after the caret, nothing is marked.
-            self.assertEqual((self.module.OVERLAY.text, client.marked), ("on the parser.", ""))
+            # Nothing follows on the line: the panel shows it, nothing is marked.
+            self.assertEqual((self.module.PANEL.body, client.marked), ("on the parser.", ""))
             # The caret moves without a key (a click): macOS says nothing, so the suggestion is
             # dropped when the caret is seen elsewhere, and Tab cannot take it unseen.
             fresh.ghost_checked = 0
             fresh.caret = lambda _client: ((500.0, 300.0), (2.0, 17.0))
             fresh.check_ghost()
-            self.assertEqual((self.module.OVERLAY.text, fresh.state.ghost), ("", ""))
+            self.assertEqual((self.module.PANEL.body, fresh.state.ghost), ("", ""))
             del fresh.caret
             fresh.state.offer(fresh.state.revision, "Thanks for the review on the parser.")
             fresh.changed(client)
-            # Text after the caret on its line: nothing covers it.
+            # Text after the caret on its line: continue waits for the end of a line.
             client.text, client.mark_at = "Thanks for the review  today.", len("Thanks for the review ")
             fresh.changed(client)
-            self.assertEqual((self.module.OVERLAY.text, client.marked), ("", ""))
+            self.assertEqual((self.module.PANEL.body, client.marked), ("", ""))
         finally:
             fresh.inputControllerWillClose()
 
@@ -1114,10 +1084,10 @@ class MacOSAdapterTests(unittest.TestCase):
     def test_a_shift_tap_into_continue_takes_the_pill_down(self):
         self.type_text("hello")
         self.key(53, "\x1b")  # dropped: "Shift+Esc restore"
-        self.assertTrue(self.module.TOAST.visible)
+        self.assertTrue(self.module.TOAST.visible())
         self.shift_tap()
         self.assertEqual(self.controller.state.mode, "continue")
-        self.assertFalse(self.module.TOAST.visible)
+        self.assertFalse(self.module.TOAST.visible())
 
     def test_a_private_use_character_is_typed_into_the_composition(self):
         self.type_text("Hello ")
@@ -1151,7 +1121,7 @@ class MacOSAdapterTests(unittest.TestCase):
         self.client = TextClient("")
         self.controller.client = lambda: self.client
         self.type_text("hello there")
-        self.assertTrue(self.module.PANEL.visible)
+        self.assertTrue(self.module.PANEL.visible())
         original = self.client.attributesForCharacterIndex_lineHeightRectangle_
 
         def moved(index, rect):  # the window dragged down 300 pt: no key, no call from IMK

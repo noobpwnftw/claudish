@@ -406,8 +406,8 @@ class Composition:
     def automatic(self):
         """Ask on this pause? Only in continue, only at a word boundary (after a space or
         punctuation), so a pause mid-word never splits it ("rev" + " iew"), and only at the end of
-        a line: in the middle of text a suggestion would push or cover what follows (adapters set
-        inside). A rewrite is asked for with Tab and an instruction with Shift+Enter: nothing is sent
+        a line: in the middle of text the rest of a sentence would run into what follows (adapters
+        set inside). A rewrite is asked for with Tab and an instruction with Shift+Enter: nothing is sent
         while you compose."""
         if self.mode == "continue" and not self.quiet and not self.inside:
             # (Nor right after a character that joins a word to the next: don', well-, $, a/b.)
@@ -524,9 +524,13 @@ class Composition:
         "column" (the rows keep the key's column from the start); "foot": [(key, verb)], then "tail"
         (free words); "replying" (you are typing a reply: the choices fade); "tile": "ai", "warn", or
         "cd" (continue's toast); "status" with "busy"; "failed" (why); "nudge" (a key that does
-        nothing here lit the Tab of the highlighted draft or choice). Continue shows no panel: its
-        suggestion speaks for itself."""
-        if self.live or not (self.text or self.question):
+        nothing here lit the Tab of the highlighted draft or choice). In continue, the panel is its
+        suggestion, when there is one."""
+        if self.live:
+            ghost = self.ghost
+            return blank(tile="cd", body=shortened(ghost, PANEL_ROWS), foot=[("Tab", "insert"), ("Esc", "dismiss")]) \
+                if ghost else None
+        if not (self.text or self.question):
             return None
         if not (self.hints or self.waits_on_you()):
             return None
@@ -1159,7 +1163,7 @@ class Composition:
     @property
     def live(self):
         """Continue types straight into the app; the text here is only the model's context, and the
-        one uncommitted thing is the suggestion (the ghost). A focus change can never commit a
+        one uncommitted thing is the suggestion (in the panel). A focus change can never commit a
         suggestion or lose your words."""
         return self.mode == "continue"
 
@@ -1193,20 +1197,6 @@ class Composition:
             self.taken = True
         return ghost
 
-    def fit_ghost(self, fits):
-        """Continue's suggestion cut to the whole words that fit where it is drawn (fits(text): it
-        does), so Tab takes only what you see; dropped when not one word fits. The suggestion left."""
-        ghost = self.ghost
-        if not ghost or fits(ghost):
-            return ghost
-        cuts = [at for at, char in enumerate(ghost) if char.isspace() and ghost[:at].strip()]
-        shown = next((ghost[:at] for at in reversed(cuts) if fits(ghost[:at])), "")
-        if shown:
-            self.candidate = self.text + shown
-        else:
-            self.dismiss()
-        return shown
-
     def dismiss(self):
         """Esc in continue: drop the suggestion, keep going; nothing more is offered until you type
         again (asked at once, the same suggestion came back on Windows and macOS)."""
@@ -1215,7 +1205,7 @@ class Composition:
 
     @property
     def ghost(self):
-        """Continue: the rest of the sentence, shown greyed after the caret; Tab takes it."""
+        """Continue: the rest of the sentence, shown in the panel; Tab takes it."""
         if self.mode == "continue" and len(self.candidate) > len(self.text) and self.candidate.startswith(self.text):
             return self.candidate[len(self.text):]
         return ""

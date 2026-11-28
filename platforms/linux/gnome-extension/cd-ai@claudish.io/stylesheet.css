@@ -30,7 +30,6 @@
 .cd-warn { width: 18px; height: 18px; border-radius: 9px; background-color: #c01c28; color: #fafafb;
   font-size: 12px; font-weight: bold; }
 .cd-spinner { icon-size: 12px; color: #5e5e63; }
-.cd-ghost { color: #8a8a8f; }
 .cd-turn { padding: 5px 10px 3px; spacing: 6px; }
 .cd-turn-text { color: #2e2e32; }
 .cd-replying .cd-text { color: #5e5e63; }

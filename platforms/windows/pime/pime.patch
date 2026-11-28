@@ -63,7 +63,7 @@ index d544c52..774cb28 100644
      info!("Starting PIMELauncher2 Worker on pipe: {}", pipe_name);
  
 diff --git a/PIMETextService/PIMEClient.cpp b/PIMETextService/PIMEClient.cpp
-index 0c7a8d5..98875f5 100644
+index 0c7a8d5..ac06d09 100644
 --- a/PIMETextService/PIMEClient.cpp
 +++ b/PIMETextService/PIMEClient.cpp
 @@ -23,6 +23,8 @@
@@ -252,24 +252,21 @@ index 0c7a8d5..98875f5 100644
  		}
  		// FIXME: update the position of candidate and message window when the composition string is changed.
  		if (textService_->candidateWindow_ != nullptr) {
-@@ -329,6 +453,16 @@ void Client::updateStatus(json& msg, Ime::EditSession* session) {
+@@ -328,7 +452,12 @@ void Client::updateStatus(json& msg, Ime::EditSession* session) {
+ 		updateCommitString(msg, session);
  
  		updateComposition(msg, session, endComposition);
- 
-+		updateGhost(msg, session);  // Claudish: after the commit, so it follows the character just typed
+-
 +	}
 +	else {
 +		// Claudish: without an edit session (a key's test, a command), hiding needs none.
-+		auto ghostIt = msg.find("ghost");
-+		if (ghostIt != msg.end() && ghostIt->is_string() && ghostIt->get<string>().empty())
-+			textService_->hideGhost();
 +		auto showIt = msg.find("showCandidates");
 +		if (showIt != msg.end() && showIt->is_boolean() && !showIt->get<bool>())
 +			textService_->hideCandidates();
  	}
  
  	updateLanguageButtons(msg);
-@@ -345,6 +479,192 @@ void Client::updateStatus(json& msg, Ime::EditSession* session) {
+@@ -345,6 +474,185 @@ void Client::updateStatus(json& msg, Ime::EditSession* session) {
  		// customize the UI
  		updateUI(customizeUIVal);
  	}
@@ -452,17 +449,10 @@ index 0c7a8d5..98875f5 100644
 +	request["inputScopes"] = textService_->inputScopes(session);
 +	// Which text box: the TSF context, so the input method can keep one conversation per field.
 +	request["document"] = documentId(textService_, static_cast<ITfContext*>(session->context()));
-+}
-+
-+// Claudish: continue's suggestion after the caret.
-+void Client::updateGhost(json& msg, Ime::EditSession* session) {
-+	auto ghostIt = msg.find("ghost");
-+	if (ghostIt != msg.end() && ghostIt->is_string())
-+		textService_->showGhost(session, utf8ToUtf16(ghostIt->get<string>().c_str()));
  }
  
  void Client::updateCandidateList(json& msg, Ime::EditSession* session) {
-@@ -352,11 +672,8 @@ void Client::updateCandidateList(json& msg, Ime::EditSession* session) {
+@@ -352,11 +660,8 @@ void Client::updateCandidateList(json& msg, Ime::EditSession* session) {
  	const auto& showCandidatesVal = msg["showCandidates"];
  	if (showCandidatesVal.is_boolean()) {
  		if (showCandidatesVal.get<bool>()) {
@@ -476,12 +466,12 @@ index 0c7a8d5..98875f5 100644
  			textService_->showCandidates(session);
  		}
  		else {
-@@ -364,7 +681,17 @@ void Client::updateCandidateList(json& msg, Ime::EditSession* session) {
+@@ -364,7 +669,17 @@ void Client::updateCandidateList(json& msg, Ime::EditSession* session) {
  		}
  	}
  
-+	// Claudish: what the candidate window draws (Ime::PanelSpec, Composition.panel() as JSON), and
-+	// continue's suggestion after the caret. A panel alone updates the window.
++	// Claudish: what the candidate window draws (Ime::PanelSpec, Composition.panel() as JSON;
++	// continue's suggestion too). A panel alone updates the window.
 +	auto panelIt = msg.find("panel");  // not msg["panel"]: that would add a null to every reply
 +	const bool hasPanel = panelIt != msg.end();
 +	if (hasPanel) {
@@ -494,13 +484,10 @@ index 0c7a8d5..98875f5 100644
  	if (candidateListVal.is_array()) {
  		// handle candidates
  		// FIXME: directly access private member is dirty!!!
-@@ -442,6 +769,22 @@ bool Client::filterKeyDown(Ime::KeyEvent& keyEvent) {
+@@ -442,6 +757,19 @@ bool Client::filterKeyDown(Ime::KeyEvent& keyEvent) {
  
  	json req = createRpcRequest("filterKeyDown");
  	addKeyEventToRpcRequest(req, keyEvent);
-+	// Claudish: what of continue's suggestion is on screen (the whole words that fit before the
-+	// monitor's edge; "" for none): Tab takes that, and only a suggestion drawn makes Tab cd_AI's.
-+	req["ghostShown"] = utf16ToUtf8(textService_->ghostShown().c_str());
 +	// Claudish: Tab with nothing composed takes the app's selection as your words, so the test
 +	// needs the selection (and the field's kind): read in a synchronous read-only edit session, as
 +	// the key's own session is (TextService::OnKeyDown).
@@ -517,7 +504,7 @@ index 0c7a8d5..98875f5 100644
  
  	json ret;
  	callRpcMethod(req, ret);
-@@ -455,14 +798,17 @@ bool Client::onKeyDown(Ime::KeyEvent& keyEvent, Ime::EditSession* session) {
+@@ -455,14 +783,17 @@ bool Client::onKeyDown(Ime::KeyEvent& keyEvent, Ime::EditSession* session) {
  	if (!ensureConnected()) {
  		return false;
  	}
@@ -537,7 +524,7 @@ index 0c7a8d5..98875f5 100644
  	}
  	return false;
  }
-@@ -490,6 +836,7 @@ bool Client::onKeyUp(Ime::KeyEvent& keyEvent, Ime::EditSession* session) {
+@@ -490,6 +821,7 @@ bool Client::onKeyUp(Ime::KeyEvent& keyEvent, Ime::EditSession* session) {
  
  	json req = createRpcRequest("onKeyUp");
  	addKeyEventToRpcRequest(req, keyEvent);
@@ -545,7 +532,7 @@ index 0c7a8d5..98875f5 100644
  
  	json ret;
  	callRpcMethod(req, ret);
-@@ -529,10 +876,25 @@ bool Client::onCommand(UINT id, Ime::TextService::CommandType type) {
+@@ -529,10 +861,25 @@ bool Client::onCommand(UINT id, Ime::TextService::CommandType type) {
  
  	json ret;
  	callRpcMethod(req, ret);
@@ -574,7 +561,7 @@ index 0c7a8d5..98875f5 100644
  }
  
  bool Client::sendOnMenu(std::string button_id, json& result) {
-@@ -677,7 +1039,7 @@ void Client::onKeyboardStatusChanged(bool opened) {
+@@ -677,7 +1024,7 @@ void Client::onKeyboardStatusChanged(bool opened) {
  
  // called just before current composition is terminated for doing cleanup.
  void Client::onCompositionTerminated(bool forced) {
@@ -583,7 +570,7 @@ index 0c7a8d5..98875f5 100644
  		return;
  	}
  
-@@ -804,7 +1166,7 @@ wstring Client::getPipeName(const wchar_t* baseName) {
+@@ -804,7 +1151,7 @@ wstring Client::getPipeName(const wchar_t* baseName) {
  	}
  
  	pipeName += username.get();
@@ -593,7 +580,7 @@ index 0c7a8d5..98875f5 100644
  	return pipeName;
  }
 diff --git a/PIMETextService/PIMEClient.h b/PIMETextService/PIMEClient.h
-index feb9813..6a21fe6 100644
+index feb9813..13b5dc1 100644
 --- a/PIMETextService/PIMEClient.h
 +++ b/PIMETextService/PIMEClient.h
 @@ -92,6 +92,14 @@ public:
@@ -611,13 +598,12 @@ index feb9813..6a21fe6 100644
  private:
  	void startAsyncConnect();
  	static std::wstring getPipeName(const wchar_t* baseName);
-@@ -119,6 +127,14 @@ private:
+@@ -119,6 +127,13 @@ private:
  	void updateKeyboardStatus(nlohmann::json& msg);
  	void updateCandidateList(nlohmann::json& msg, Ime::EditSession* session);
  	void updateUI(nlohmann::json& data);
 +	void updateTimer(nlohmann::json& msg);
 +	void updateReplay(nlohmann::json& msg);
-+	void updateGhost(nlohmann::json& msg, Ime::EditSession* session);
 +	// "textBefore"/"textAfter"/"textSelected": the text around the composition or the caret, and
 +	// the selection; "inputScopes": the kind of field.
 +	void addSurroundingText(nlohmann::json& request, Ime::EditSession* session);
@@ -626,7 +612,7 @@ index feb9813..6a21fe6 100644
  	void updateStatus(nlohmann::json& msg, Ime::EditSession* session = nullptr);
  
  private:
-@@ -128,7 +144,13 @@ private:
+@@ -128,7 +143,13 @@ private:
  	std::shared_ptr<AsyncConnector> connector_;
  	std::unordered_map<std::string, Ime::ComPtr<PIME::LangBarButton>> buttons_; // map buttons to string IDs
  	unsigned int nextSeqNum_;
@@ -692,10 +678,10 @@ index 3e09587..1e5b6ab 100644
  		// load backend information
  		std::ifstream fp(programDir_ + L"\\backends.json", std::ifstream::binary);
 diff --git a/PIMETextService/PIMETextService.cpp b/PIMETextService/PIMETextService.cpp
-index 286246a..ccfce11 100644
+index 286246a..689b63f 100644
 --- a/PIMETextService/PIMETextService.cpp
 +++ b/PIMETextService/PIMETextService.cpp
-@@ -96,6 +96,21 @@ void TextService::onDeactivate() {
+@@ -96,6 +96,20 @@ void TextService::onDeactivate() {
  void TextService::onFocus() {
  }
  
@@ -708,16 +694,15 @@ index 286246a..ccfce11 100644
 +
 +// virtual
 +void TextService::onKillFocus() {
-+	// Claudish: the app lost the keyboard: the panel, the suggestion and a toast belong to its text box.
++	// Claudish: the app lost the keyboard: the panel and a toast belong to its text box.
 +	hideCandidates();
-+	hideGhost();
 +	hideMessage();
 +}
 +
  // virtual
  bool TextService::filterKeyDown(Ime::KeyEvent& keyEvent) {
  	// if (keyEvent.isKeyToggled(VK_CAPITAL))
-@@ -270,6 +285,9 @@ void TextService::updateCandidates(Ime::EditSession* session) {
+@@ -270,6 +284,9 @@ void TextService::updateCandidates(Ime::EditSession* session) {
  
  	candidateWindow_->setUseCursor(candUseCursor_);
  	candidateWindow_->setCandPerRow(candPerRow_);
@@ -727,7 +712,7 @@ index 286246a..ccfce11 100644
  
  	// the items in the candidate list should not exist the
  	// number of available keys used to select them.
-@@ -282,9 +300,10 @@ void TextService::updateCandidates(Ime::EditSession* session) {
+@@ -282,9 +299,10 @@ void TextService::updateCandidates(Ime::EditSession* session) {
  
  	RECT textRect;
  	// get the position of composition area from TSF
@@ -741,7 +726,7 @@ index 286246a..ccfce11 100644
  	}
  
  	if (validCandidateListElementId_) {
-@@ -299,9 +318,8 @@ void TextService::updateCandidatesWindow(Ime::EditSession* session) {
+@@ -299,9 +317,8 @@ void TextService::updateCandidatesWindow(Ime::EditSession* session) {
      if (candidateWindow_) {
          RECT textRect;
          // get the position of composition area from TSF
@@ -753,7 +738,7 @@ index 286246a..ccfce11 100644
          }
      }
  }
-@@ -348,6 +366,99 @@ void TextService::hideCandidates() {
+@@ -348,6 +365,75 @@ void TextService::hideCandidates() {
  	showingCandidates_ = false;
  }
  
@@ -792,6 +777,7 @@ index 286246a..ccfce11 100644
 +		x = pinnedX_;
 +	pinnedX_ = x;
 +	pinnedLine_ = caret.bottom;
++	liveAnchor_ = isComposing() ? RECT{} : caret;  // nothing composed: where it is for (onEndEdit)
 +	placePanel(*candidateWindow_, x, caret);
 +}
 +
@@ -808,52 +794,27 @@ index 286246a..ccfce11 100644
 +	return anchored_;
 +}
 +
-+// Claudish: continue's suggestion, right after the caret (never typed into the app). None in an app
-+// that draws input method UI itself (UI-less: a game); it would cover the app.
-+void TextService::showGhost(Ime::EditSession* session, const std::wstring& text) {
-+	RECT caret;
-+	if (text.empty() || !session || isUiLess() || !caretRect(session, &caret)) {
-+		hideGhost();
-+		return;
-+	}
-+	HWND owner = compositionWindow(session);
-+	if (!ghostWindow_ || !ghostWindow_->alive(owner))  // a window of its own per owner, which may close
-+		ghostWindow_ = std::make_unique<Ime::GhostWindow>(owner);
-+	ghostShown_ = ghostWindow_->show(text, caret);
-+	ghostCaret_ = caret;
-+}
-+
 +// Claudish: the caret moved with nothing composed (a click in the same text box, the app's own
-+// edit): continue's suggestion was drawn where it was, and goes. Ours ends where it is drawn (a
-+// commit, then the suggestion after it, in one edit session), and stays.
++// edit): a panel shown there (continue's suggestion) was for where it was, and goes. Ours ends where
++// it is shown (a commit, then the panel after it, in one edit session), and stays.
 +void TextService::onEndEdit(Ime::EditSession* session) {
-+	RECT caret;
-+	if (!ghostShown_.empty() && caretRect(session, &caret) && !EqualRect(&caret, &ghostCaret_))
-+		hideGhost();
++	RECT now;
++	if (candidateWindow_ && !isComposing() && !IsRectEmpty(&liveAnchor_) && anchorRect(session, &now)
++		&& !EqualRect(&now, &liveAnchor_))
++		hideCandidates();
 +}
 +
-+// Claudish: the text moved on screen (a scroll, the window moved): an open panel and continue's
-+// suggestion go with it, to where the caret is now.
++// Claudish: the text moved on screen (a scroll, the window moved): an open panel goes with it, to
++// where the caret is now.
 +void TextService::onLayoutChange(Ime::EditSession* session) {
 +	if (candidateWindow_ && candidateWindow_->isVisible())
 +		updateCandidatesWindow(session);
-+	RECT caret;
-+	if (!ghostShown_.empty() && ghostWindow_ && caretRect(session, &caret) && !EqualRect(&caret, &ghostCaret_)) {
-+		ghostShown_ = ghostWindow_->show(ghostShown_, caret);  // the words that fit there
-+		ghostCaret_ = caret;
-+	}
-+}
-+
-+void TextService::hideGhost() {
-+	ghostShown_.clear();
-+	if (ghostWindow_)
-+		ghostWindow_->hide();
 +}
 +
  // message window
  void TextService::showMessage(Ime::EditSession* session, std::wstring message, int duration) {
  	// remove previous message if there's any
-@@ -371,14 +482,27 @@ void TextService::showMessage(Ime::EditSession* session, std::wstring message, i
+@@ -371,14 +457,27 @@ void TextService::showMessage(Ime::EditSession* session, std::wstring message, i
  	messageTimerId_ = ::SetTimer(messageWindow_->hwnd(), 1, duration * 1000, (TIMERPROC)TextService::onMessageTimeout);
  }
  
@@ -885,16 +846,8 @@ index 286246a..ccfce11 100644
      }
  }
  
-@@ -431,6 +555,7 @@ void TextService::closeClient() {
- 		// detroy UI resources
- 		hideMessage();
- 		hideCandidates();
-+		hideGhost();
- 	}
- }
- 
 diff --git a/PIMETextService/PIMETextService.h b/PIMETextService/PIMETextService.h
-index 303cf17..fe04e19 100644
+index 303cf17..6c2809f 100644
 --- a/PIMETextService/PIMETextService.h
 +++ b/PIMETextService/PIMETextService.h
 @@ -23,6 +23,8 @@
@@ -917,25 +870,21 @@ index 303cf17..fe04e19 100644
  
  	virtual bool filterKeyDown(Ime::KeyEvent& keyEvent);
  	virtual bool onKeyDown(Ime::KeyEvent& keyEvent, Ime::EditSession* session);
-@@ -122,6 +128,17 @@ public:
+@@ -122,6 +128,13 @@ public:
  		updateFont_ = true;
  	}
  
-+	// Claudish: what the candidate window draws (Ime::PanelSpec, the design lab's panel), and
-+	// continue's suggestion after the caret.
++	// Claudish: what the candidate window draws (Ime::PanelSpec, the design lab's panel).
 +	void setPanel(const Ime::PanelSpec& panel) {
 +		panel_ = panel;
 +	}
-+	void showGhost(Ime::EditSession* session, const std::wstring& text);
-+	const std::wstring& ghostShown() const { return ghostShown_; }
 +	void placeCandidates(const RECT& caret);
 +	void showToast(Ime::EditSession* session, const Ime::PanelSpec& panel, int duration);
-+	void hideGhost();
 +
  	bool showingCandidates() {
  		return showingCandidates_;
  	}
-@@ -166,6 +183,15 @@ private:
+@@ -166,6 +179,13 @@ private:
  	std::wstring selKeys_;
  	bool candUseCursor_;
  	std::wstring candFontName_;
@@ -945,14 +894,12 @@ index 303cf17..fe04e19 100644
 +	RECT lastAnchor_ = {};
 +	bool anchored_ = false;
 +	bool panelAnchor(Ime::EditSession* session, RECT* rect);
-+	std::unique_ptr<Ime::GhostWindow> ghostWindow_;
-+	std::wstring ghostShown_;  // what of continue's suggestion was drawn (the words that fit; "" for none)
-+	RECT ghostCaret_ = {};  // the caret it was drawn after
++	RECT liveAnchor_ = {};  // where a panel shown with nothing composed was placed (continue's suggestion)
  	int candFontSize_;
  
  	HMENU popupMenu_{nullptr};
 diff --git a/python/textService.py b/python/textService.py
-index 400c374..2a994cc 100644
+index 400c374..ac1ce94 100644
 --- a/python/textService.py
 +++ b/python/textService.py
 @@ -40,6 +40,9 @@ class KeyEvent:
@@ -965,7 +912,7 @@ index 400c374..2a994cc 100644
          self.keyStates = msg["keyStates"]
  
      def isKeyDown(self, code):
-@@ -90,12 +93,21 @@ class TextService:
+@@ -90,12 +93,20 @@ class TextService:
              self.checkConfigChange()  # check if configurations are changed
  
          self.updateStatus(msg)
@@ -976,7 +923,6 @@ index 400c374..2a994cc 100644
 +        self.inputScopes = msg.get("inputScopes")  # IS_* values the app declares for the field
 +        self.document = msg.get("document")  # which text box (the TSF context), when known
          if method == "filterKeyDown":
-+            self.ghostShown = msg.get("ghostShown")  # Claudish: what of continue's suggestion is drawn
              keyEvent = KeyEvent(msg)
              ret = self.filterKeyDown(keyEvent)
          elif method == "onKeyDown":
@@ -987,7 +933,7 @@ index 400c374..2a994cc 100644
          elif method == "filterKeyUp":
              keyEvent = KeyEvent(msg)
              ret = self.filterKeyUp(keyEvent)
-@@ -121,6 +133,8 @@ class TextService:
+@@ -121,6 +132,8 @@ class TextService:
          elif method == "onCompositionTerminated":
              forced = msg["forced"]
              self.onCompositionTerminated(forced)
@@ -996,7 +942,7 @@ index 400c374..2a994cc 100644
          elif method == "onActivate":
              self.isActivated = True
              self.keyboardOpen = msg["isKeyboardOpen"]
-@@ -147,6 +161,9 @@ class TextService:
+@@ -147,6 +160,9 @@ class TextService:
      def onDeactivate(self):
          pass
  
@@ -1006,7 +952,7 @@ index 400c374..2a994cc 100644
      def filterKeyDown(self, keyEvent):
          return False
  
-@@ -176,6 +193,15 @@ class TextService:
+@@ -176,6 +192,15 @@ class TextService:
          self.commitString = ""
          self.compositionString = ""
  
@@ -1022,7 +968,7 @@ index 400c374..2a994cc 100644
      def onKeyboardStatusChanged(self, opened):
          pass
  
-@@ -249,6 +275,25 @@ class TextService:
+@@ -249,6 +274,21 @@ class TextService:
          self.showCandidates = show
          self.currentReply["showCandidates"] = show
  
@@ -1040,10 +986,6 @@ index 400c374..2a994cc 100644
 +        """Claudish's PIME: when the app ends the composition itself (a focus change), clear it
 +        rather than leave it in the text."""
 +        self.currentReply["clearOnEnd"] = bool(clear)
-+
-+    def setGhost(self, text):
-+        """Claudish's PIME: continue's suggestion, drawn right after the caret; "" hides it."""
-+        self.currentReply["ghost"] = text
 +
      def setSelKeys(self, keys):
          self.currentReply["setSelKeys"] = keys

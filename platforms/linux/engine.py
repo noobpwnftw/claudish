@@ -113,15 +113,14 @@ PURPOSES = {IBus.InputPurpose.TERMINAL: "terminal", IBus.InputPurpose.EMAIL: "em
 SCREEN_XML = """<node><interface name="io.claudish.Screen">
   <method name="Get"><arg type="s" direction="out"/></method>
   <method name="Focus"><arg type="s" direction="in"/><arg type="s" direction="in"/></method>
-  <method name="Fit"><arg type="s" direction="in"/><arg type="s" direction="in"/></method>
   <signal name="Changed"><arg type="s"/></signal>
 </interface></node>"""
 
 
 class Screen:
     """What cd_AI shows at the caret, for cd_AI's GNOME Shell extension to draw
-    (platforms/linux/gnome-extension): the panel (Composition.panel()), continue's suggestion, and
-    the mode switch, as JSON on the session bus. The extension owns io.claudish.Shell; while it
+    (platforms/linux/gnome-extension): the panel (Composition.panel(), continue's suggestion
+    included) and the mode switch, as JSON on the session bus. The extension owns io.claudish.Shell; while it
     does, the engine draws nothing with IBus's own popup. Elsewhere (no GNOME Shell, or no
     extension), IBus's popup shows the rows and the hint as plain text."""
 
@@ -131,7 +130,6 @@ class Screen:
         # window (and app) has focus, and the engine in that context follows it (on_focus).
         self.focus, self.on_focus = None, None
         self.on_presence = None  # the focused engine: it draws again where the extension is, or is not
-        self.on_fit = None  # the focused engine: continue's suggestion as far as the extension drew it
         try:
             self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
             info = Gio.DBusNodeInfo.new_for_xml(SCREEN_XML).interfaces[0]
@@ -149,8 +147,8 @@ class Screen:
         if not present:
             self.focus = None  # its last window is no window: each box is its input context again
         if changed and self.on_presence is not None:
-            # Disabled, or the shell restarted: the panel and suggestion go to IBus's popup and
-            # preedit; back, the extension gets what is at the caret now, and IBus's are cleared.
+            # Disabled, or the shell restarted: the panel goes to IBus's popup; back, the extension
+            # gets what is at the caret now, and IBus's is cleared.
             self.on_presence()
 
     def call(self, connection, sender, path, interface, method, parameters, invocation):
@@ -161,18 +159,13 @@ class Screen:
             if self.on_focus is not None:  # the same window again: its class came, the window did not change
                 self.on_focus(same=bool(before) and before[1] == self.focus[1] and bool(self.focus[1]))
             return
-        if method == "Fit":  # (the suggestion published, the whole words of it drawn before the screen's edge)
-            invocation.return_value(None)
-            if self.on_fit is not None:
-                self.on_fit(*parameters.unpack())
-            return
         invocation.return_value(GLib.Variant("(s)", (self.state,)))
 
-    def publish(self, panel=None, ghost="", toast=None, lasting=False):
+    def publish(self, panel=None, toast=None, lasting=False):
         """What is at the caret. A toast stays until its time is up or a key ends it (False);
         lasting (the held exchange's pill): until a key."""
         self.toasting = bool(toast) or (self.toasting and toast is None)
-        self.shown = {"panel": panel, "ghost": ghost}
+        self.shown = {"panel": panel}
         self.state = json.dumps({**self.shown, "toast": toast, "lasting": bool(toast and lasting)})
         if self.bus is not None:
             self.bus.emit_signal(None, "/io/claudish/Screen", "io.claudish.Screen", "Changed",
@@ -247,38 +240,35 @@ class ClaudishEngine(IBus.Engine):
                 self.render()
             toast = self.composition.done_toast(data["done"]) if kind == "done" else None
             if toast and screen().shell and not self.drawn:  # words typed meanwhile: their panel, no toast over it
-                screen().publish(self.drawn, "", toast)
+                screen().publish(self.drawn, toast)
         if not self.composition.live and self.composition.panel() != self.drawn:
             self.render()  # the pause before compose's keys, or anything else the description shows
         return True
 
     def render(self):
         state = self.composition
-        panel = None if state.live else state.panel()
+        panel = None if state.live and state.inside else state.panel()  # continue: its suggestion, at a line's end
         self.drawn = panel
         if screen().shell:
-            # cd_AI's GNOME Shell extension draws the panel and the suggestion (the design lab's
-            # GNOME mock); IBus keeps only the composition, as the platform's plain preedit.
+            # cd_AI's GNOME Shell extension draws the panel (the design lab's GNOME mock); IBus keeps
+            # only the composition, as the platform's plain preedit.
             text = state.accent if state.live else state.drawn  # continue: only a waiting accent
             cursor = len(text) if state.live else state.drawn_cursor  # continue: after the accent
             self.update_preedit_text_with_mode(underlined(text), cursor if text else 0, bool(text),
                                               self.focus_mode())
             self.hide_lookup_table()
             self.update_auxiliary_text(IBus.Text.new_from_string(""), False)
-            screen().publish(panel, state.ghost if state.live and not state.inside else "")
+            screen().publish(panel)
             return
         if state.live:
-            # Continue: your words are in the app already; the preedit is a waiting accent and the
-            # greyed suggestion, cleared (never committed) by a focus change.
-            accent, ghost = state.accent, state.ghost
-            preedit = IBus.Text.new_from_string(accent + ghost)
-            if ghost:
-                attributes = IBus.AttrList()
-                attributes.append(IBus.attr_foreground_new(0x8A8A8A, len(accent), len(accent) + len(ghost)))
-                preedit.set_attributes(attributes)
-            self.update_preedit_text_with_mode(preedit, len(accent), bool(accent or ghost), IBus.PreeditFocusMode.CLEAR)
+            # Continue: your words are in the app already; the preedit is only a waiting accent, and
+            # the suggestion is IBus's popup line (the panel as plain text), never the app's text.
+            accent = state.accent
+            self.update_preedit_text_with_mode(IBus.Text.new_from_string(accent), len(accent), bool(accent),
+                                              IBus.PreeditFocusMode.CLEAR)
             self.hide_lookup_table()
-            self.update_auxiliary_text(IBus.Text.new_from_string(""), False)  # quiet: the suggestion speaks
+            hint = state.hint() if panel else ""
+            self.update_auxiliary_text(IBus.Text.new_from_string(hint), bool(hint))
             return
         text = state.drawn  # your words (a rewrite waits in the panel), or a reply once sent; a waiting accent
         self.update_preedit_text_with_mode(underlined(text), state.drawn_cursor if text else 0, bool(text),
@@ -482,7 +472,7 @@ class ClaudishEngine(IBus.Engine):
             pill = self.composition.set_aside(self.context)
             self.render()
             if pill and screen().shell:
-                screen().publish(None, "", pill, lasting=True)
+                screen().publish(None, pill, lasting=True)
             return
         text = self.composition.commit(suggested)
         if text:
@@ -748,7 +738,7 @@ class ClaudishEngine(IBus.Engine):
                 return True
             toast = self.composition.dropped_toast() if action in ("clear", "drop") else None
             if toast and screen().shell:  # said, with the key that brings it back
-                screen().publish(None, "", toast)
+                screen().publish(None, toast)
             if action == "clear":
                 self.render()
             elif action in ("back", "drop"):
@@ -820,7 +810,7 @@ class ClaudishEngine(IBus.Engine):
         if not (self.composition.hints or lasting):
             return
         if screen().shell:  # the mode switch briefly at the caret, or the held exchange's pill
-            screen().publish(self.drawn, "", spec, lasting=lasting)
+            screen().publish(self.drawn, spec, lasting=lasting)
         elif not (self.composition.text or self.composition.ghost):  # say which mode, until the next key
             self.update_auxiliary_text(IBus.Text.new_from_string("cd_AI · " + self.composition.mode), True)
             self.saying = True
@@ -875,17 +865,10 @@ class ClaudishEngine(IBus.Engine):
         elif action == "accept":  # a draft: inserted
             self.finish(True)
 
-    def fitted(self, published, drawn):
-        """The extension drew continue's suggestion only up to its monitor's edge (whole words; none
-        when not one fits): Tab takes what you see, as on macOS (Composition.fit_ghost)."""
-        if self.composition.live and self.composition.ghost == published and drawn != published:
-            self.composition.fit_ghost(lambda ghost: len(ghost) <= len(drawn))
-            self.render()
-
     def resume(self):
         """Focus in: the poll timer again (it stops while another box has focus), and what came meanwhile."""
         self.focused = True
-        screen().on_presence, screen().on_fit = self.render, self.fitted
+        screen().on_presence = self.render
         if self.timer is None:
             self.timer = GLib.timeout_add(40, self.poll)
             self.poll()
@@ -914,7 +897,7 @@ class ClaudishEngine(IBus.Engine):
         self.took = None  # a held key's release goes to the box it was pressed in
         pill = self.composition.returned(self.context)  # back in the box where an exchange was held: a pill, no keys
         if pill and screen().shell and not self.sensitive:  # (Shift+Esc is the app's in a password field)
-            screen().publish(None, "", pill, lasting=True)
+            screen().publish(None, pill, lasting=True)
 
     def window_changed(self, same=False):
         """GNOME on Wayland: another window has focus in the one input context every app shares.
@@ -946,7 +929,7 @@ class ClaudishEngine(IBus.Engine):
         self.took = None
         self.shift.cancel()  # focus moved (a Shift+click): its Shift is not a tap
         if screen().on_presence == self.render:
-            screen().on_presence = screen().on_fit = None
+            screen().on_presence = None
         self.sequence = None  # a Compose key waiting goes with the focus
         if self.timer is not None:  # another box's engine polls now; results wait in the worker
             GLib.source_remove(self.timer)

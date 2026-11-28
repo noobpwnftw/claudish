@@ -35,7 +35,7 @@ off there.
 - **Compose** (where cd_AI starts): your words are held as the platform's composition (one plain
   underline) until you choose.
 - **Continue**: keys go straight into the app. At a word boundary at the end of a line, the rest
-  of the sentence shows in gray after the caret. Tab takes it; typing ignores it; Esc dismisses
+  of the sentence shows in the panel under the caret. Tab takes it; typing ignores it; Esc dismisses
   it. With nothing offered, Tab is the app's. Autocomplete only: no tools, no retrieval, no agent;
   its quality is its model's. It suggests only with a model set up for it (a local one, or one a
   profile routes); otherwise it types as is.
@@ -118,8 +118,9 @@ reply").
 
 - The composition is the platform's plain underline (macOS cannot color it; Wayland cannot style
   it), so a sent instruction looks like one being typed; the panel's "working" says it was sent.
-- The suggestion is cd_AI's own gray text after the caret, in its UI font at the caret's height
-  (only macOS reports the app's font), and only at the end of a line.
+- Continue's suggestion is the panel, not text after the caret: an input method learns neither
+  the app's font nor its window's edges, so text drawn after the caret ran past the window; as a
+  composition it would be the app's text before you chose it. Only at the end of a line.
 - Each platform reports where a composition starts (and the caret without one), so the panel
   anchors there everywhere.
 

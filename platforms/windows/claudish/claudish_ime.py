@@ -237,7 +237,7 @@ class ClaudishTextService(TextService):
         self.adopted_from = UNSEEN
         self.last_document = None  # the text box of the last request (follow_document)
         self.live_typed = False  # continue: a key the app typed itself, its text not read since
-        self.drawn_ghost = ""  # the suggestion last drawn: Tab and Esc are cd_AI's only for one you see
+        self.drawn_ghost = ""  # the suggestion last shown: Tab and Esc are cd_AI's only for one you see
         self.replayed = (None, 0.0)  # the key pressed again for the app, and when: it keeps the pill up
         self.owner = None  # this instance's app (its process, in front at its first request): parks go there
         # The window this instance's text box is in, at its last key or focus: another window of
@@ -457,16 +457,16 @@ class ClaudishTextService(TextService):
                 if self.state.ghost and not self.caret_stayed():  # a click moved it: Tab never takes one gone
                     self.drop_live()
                     return False
-                self.fit_drawn()
                 return bool(self.state.ghost) and self.state.ghost == self.drawn_ghost  # one you see
             if event.isPrintableChar():
                 # The app types it itself, as with no input method: no composition per letter (a
                 # browser's keydown sees the key, not "Process"). Its text, the key in it, is read
                 # at the timer; this may run twice for the key, and changes nothing twice.
                 self.live_typed = True
-                if self.drawn_ghost:  # drawn where the caret was: gone until read again (Tab is the app's)
+                if self.drawn_ghost:  # shown for where the caret was: gone until read again (Tab is the app's)
                     self.drawn_ghost = ""
-                    self.setGhost("")
+                    self.setPanel(None)
+                    self.setShowCandidates(False)
                 self.setTimer(LIVE_READ_MS)
                 return False
             # Backspace, Enter, navigation: the app's. The context starts over from the app's text at
@@ -488,16 +488,6 @@ class ClaudishTextService(TextService):
         restoring = event.keyCode == 0x1B and event.isKeyDown(0x10) and self.state.restorable()
         taking = plain_tab(event) and bool(self.selection())  # Tab on a selection: your words
         return event.isPrintableChar() or bool(self.state.text) or restoring or taking
-
-    def fit_drawn(self):
-        """The suggestion as PIME drew it (filterKeyDown's "ghostShown": the whole words that fit
-        before the monitor's edge, or none in an app PIME cannot draw in): Tab takes only that, as
-        macOS cuts it (Composition.fit_ghost). None from a PIME that does not say."""
-        shown = getattr(self, "ghostShown", None)
-        trace("drawn", "sent=%d" % len(self.drawn_ghost), "shown=%s" % (None if shown is None else len(shown)))
-        if shown is None or not self.drawn_ghost or shown == self.drawn_ghost:
-            return
-        self.drawn_ghost = self.state.fit_ghost(lambda ghost: len(ghost) <= len(shown))
 
     def caret_stayed(self):
         """Whether the text before the caret is still what continue typed (a click in the same field
@@ -522,25 +512,24 @@ class ClaudishTextService(TextService):
         return not altgr and any(event.isKeyDown(key) for key in CHORD_KEYS)
 
     def publish(self):
-        """The screen from the state, in Claudish's PIME (platforms/windows/pime): continue's
-        suggestion right after the caret, or the panel Composition.panel() describes (drawn as the
-        design lab's Windows 11 mock), and in compose your words as the composition."""
+        """The screen from the state, in Claudish's PIME (platforms/windows/pime): the panel
+        Composition.panel() describes (drawn as the design lab's Windows 11 mock; in continue, its
+        suggestion), and in compose your words as the composition."""
         if self.state.live:
-            # Your words are in the app already; the suggestion is cd_AI's own grey text after the
-            # caret, and Tab takes it.
+            # Your words are in the app already; the suggestion is the panel, and Tab takes it.
             self.setCompositionString("")
             if self.state.ghost and not self.caret_stayed():  # a click (or the app's autocorrect) moved the text:
-                self.drop_live()  # not drawn over it, and continue starts again from the app's text
+                self.drop_live()  # not shown for it, and continue starts again from the app's text
                 return
-            self.drawn_ghost = "" if self.state.inside else self.state.ghost
-            trace("ghost", "len=%d" % len(self.state.ghost), "inside=%s" % self.state.inside)
-            self.setGhost(self.drawn_ghost)
-            self.setPanel(None)
+            panel = None if self.state.inside else self.state.panel()
+            self.drawn_ghost = self.state.ghost if panel else ""
+            trace("suggestion", "len=%d" % len(self.state.ghost), "inside=%s" % self.state.inside)
+            self.setPanel(panel)
             self.setCandidateList([])
-            self.setShowCandidates(False)
+            self.setShowCandidates(bool(panel))
+            self.panel_shown = panel
             return
         self.drawn_ghost = ""
-        self.setGhost("")
         # A sent instruction is not text for the app: if the app ends the composition (a focus change),
         # Claudish's PIME clears it; words still being typed stay.
         self.setClearOnEnd(self.state.for_model)

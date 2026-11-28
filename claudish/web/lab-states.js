@@ -601,5 +601,31 @@ window.LAB_STATES = {
   "replying": false,
   "nudge": false,
   "column": false
+ },
+ "continue": {
+  "thread": [],
+  "label": null,
+  "body": "send the revised draft by Friday.",
+  "code": false,
+  "rows": [],
+  "on": -1,
+  "foot": [
+   [
+    "Tab",
+    "insert"
+   ],
+   [
+    "Esc",
+    "dismiss"
+   ]
+  ],
+  "tail": null,
+  "tile": "cd",
+  "status": null,
+  "busy": false,
+  "failed": null,
+  "replying": false,
+  "nudge": false,
+  "column": false
  }
 };

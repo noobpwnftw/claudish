@@ -16,7 +16,7 @@ const SKINS = {
 // made by driving claudish/composition.py into it (scripts/lab_states.py), so the lab draws what
 // the input method draws.
 const STATES = [
-  {id: "continue", title: "Continue: a suggestion", note: "The rest of the sentence after the caret, in gray. Tab takes it; typing ignores it.", before: "Thanks for the review — I'll", ghost: " send the revised draft by Friday."},
+  {id: "continue", title: "Continue: a suggestion", note: "The rest of the sentence, in the panel. Tab takes it; typing ignores it.", before: "Thanks for the review — I'll "},
   {id: "compose", title: "Compose: typing", note: "Your words, composed. The keys show from the first key.", before: "Team: ", comp: "running late, start without me"},
   {id: "rewriting", title: "Compose: rewriting", note: "The model works on the rewrite.", before: "Team: ", comp: "running late, start without me"},
   {id: "converted", title: "Compose: a rewrite", note: "The rewrite shows in the panel; Tab puts it in.", before: "Team: ", comp: "running late, start without me"},
@@ -67,10 +67,6 @@ function frame(skin, state) {
   const anchor = el("span", "anchor");
   if (state.comp) anchor.append(el("span", "k-comp", state.comp));
   line.append(anchor, el("span", "host-caret"));
-  if (state.ghost) {  // a space typed before the suggestion is the app's text, in its font
-    const lead = /^\s*/.exec(state.ghost)[0];
-    line.append(lead, el("span", "k-ghost", state.ghost.slice(lead.length)));
-  }
   text.append(line);
   // What cd_AI draws: the panel (or, for a toast, a panel with only a footer) composition.py made.
   const spec = (window.LAB_STATES || {})[state.id];

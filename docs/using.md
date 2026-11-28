@@ -9,7 +9,7 @@ Typing in detail, the browser demos, and terminals.
 | Type | Continue: straight into the app. Compose: your words gather as the composition (underlined) |
 | Pause after a word | Continue only: ask for the rest of the sentence. In compose a rewrite is asked for with Tab and an instruction with Shift+Enter |
 | Shift (tap) | Switch mode: continue ↔ compose. A tap is Shift alone, released within half a second, after a pause: Shift with another key (a capital, Shift+Enter), held (Shift+click), or pressed right after another key (rolled typing) is not one. Leaving compose keeps your words as typed. On Linux and Windows a brief pill at the caret says the mode and where Shift goes next; on macOS the system announces the input mode. GNOME's top bar, Windows' taskbar, and the macOS menu bar show it all along |
-| Continue mode | Typing goes straight into the app (the model sees it as context). With a local model, or a profile that routes continue to one, the rest of the sentence appears after the caret in gray at the end of a line. On Claude, Claude Code and Codex, continue is plain typing. Tab takes it, Esc dismisses it, typing ignores it. Tab, Enter, Backspace, and arrows are the app's when nothing is offered |
+| Continue mode | Typing goes straight into the app (the model sees it as context). With a local model, or a profile that routes continue to one, the rest of the sentence appears in the panel under the caret at the end of a line. On Claude, Claude Code and Codex, continue is plain typing. Tab takes it, Esc dismisses it, typing ignores it. Tab, Enter, Backspace, and arrows are the app's when nothing is offered |
 | Starting a composition (compose) | Only a letter or a digit starts one: a space or punctuation typed with nothing composed goes straight into the app. While composing, Space is text |
 | Compose keys | The panel at the caret says them from the first key: Tab rewrite · Shift+Enter ask · Enter keep |
 | Tab (compose) | Tab takes the model's text. With your words: ask for a rewrite; it shows in the panel ("Rewrite") while your words stay in your text; Tab again puts it in; typing asks to change it (a follow-up, sent with Shift+Enter); Esc goes back to your words, and Tab after Esc asks for another take. With drafts: insert the highlighted one. With a question: answer with the highlighted choice (Allow and Deny too). With an answer to read: insert it (Esc dismisses it). |
@@ -62,7 +62,7 @@ composition at the caret, and the panel, drawn with the same kit as the design l
 (`/design.html`) and the desktop adapters. It opens in compose (Tab
 offers a rewrite, Shift+Enter sends it as an instruction and offers a draft (versions,
 when asked for, to choose with ↑↓) to take with Tab, Enter keeps your words; on a phone, tap the key strip); a Shift tap or the badge switches to continue (keys go straight in;
-pause after a word and the rest waits in gray; Tab takes it). The installed input method starts in compose too. A key strip lights the keys as you use them, and each sample
+pause after a word and the rest waits in the panel; Tab takes it). The installed input method starts in compose too. A key strip lights the keys as you use them, and each sample
 types itself in its own mode. No input method installation is needed. The theme
 toggle follows the system by default.
 
